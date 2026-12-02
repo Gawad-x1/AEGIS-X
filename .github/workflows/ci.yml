@@ -1,0 +1,44 @@
+name: AEGIS-X Quality Gates
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,backend]"
+      - name: Lint and format check (ruff)
+        run: |
+          ruff check ai_engine backend tests
+          ruff format --check ai_engine backend tests
+      - name: Static type check (mypy)
+        run: mypy ai_engine backend
+      - name: Run Python test suite
+        run: pytest --cov=ai_engine --cov=backend --cov-report=term-missing
+
+  dart-contract-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: "stable"
+      - name: Format check (Dart)
+        run: dart format --output=none --set-exit-if-changed mobile/aegis_flutter/lib mobile/aegis_flutter/test
+      - name: Analyze Dart domain contracts
+        working-directory: mobile/aegis_flutter
+        run: dart analyze --fatal-infos
+      - name: Run Dart contract tests
+        working-directory: mobile/aegis_flutter
+        run: dart run test/contracts/event_contract_test.dart

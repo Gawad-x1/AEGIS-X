@@ -1,0 +1,329 @@
+# Physical Device: SM_A566B (serial=RKCY5005A2T, transport_id=1) | ro.serialno=RKCY5005A2T | ro.product.model=SM-A566B | abi=arm64-v8a
+# APK: C:\Users\Ahmad\OneDrive\المستندات\AEGIS-X\mobile\aegis_flutter\build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
+# EN_AR_Verdict_Parity: True | Total_AEGIS_URL_lines: 120 | Total_AEGIS_FUSION_lines: 166
+
+=== [EN #1/10] (benign) https://www.htmhell.dev/adventcalendar/2026/21/ | source: Public RSS/JSON benign_deep_urls.txt (held-out test split) | verdict=UNKNOWN (risk=0.668879) ===
+12-02 21:49:52.343 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=0
+12-02 21:49:52.343 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=INSUFFICIENT_EVIDENCE score=null action=COLLECT_MORE_EVIDENCE contributions=0
+12-02 21:49:52.343 22178 22178 I flutter : [AEGIS_FUSION] refreshDiagnostics complete events=0 risk=INSUFFICIENT_EVIDENCE
+12-02 21:49:52.343 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:52.348 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.668879 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:52.348 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.668879 scope=FULL_URL indicators=[]
+12-02 21:49:52.348 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240992343959 type=URL_INSPECTION status=UNKNOWN risk=0.668879 corr=local-url-1796240992343
+12-02 21:49:52.348 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=1
+12-02 21:49:52.348 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:52.348 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+12-02 21:49:52.352 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=0
+12-02 21:49:52.352 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=INSUFFICIENT_EVIDENCE score=null action=COLLECT_MORE_EVIDENCE contributions=0
+12-02 21:49:52.352 22178 22178 I AEGIS_FUSION: refreshDiagnostics complete events=0 risk=INSUFFICIENT_EVIDENCE
+12-02 21:49:52.352 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:52.353 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.668879 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:52.353 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.668879 scope=FULL_URL indicators=[]
+12-02 21:49:52.353 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240992343959 type=URL_INSPECTION status=UNKNOWN risk=0.668879 corr=local-url-1796240992343
+12-02 21:49:52.353 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=1
+12-02 21:49:52.353 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:52.353 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+
+=== [EN #2/10] (benign) https://en.wikipedia.org/wiki/Bandy | source: Public RSS/JSON benign_deep_urls.txt (held-out test split) | verdict=UNKNOWN (risk=0.6389) ===
+12-02 21:49:53.209 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:53.210 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.6389 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:53.210 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.6389 scope=FULL_URL indicators=[]
+12-02 21:49:53.210 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240993209991 type=URL_INSPECTION status=UNKNOWN risk=0.6389 corr=local-url-1796240993209
+12-02 21:49:53.210 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=2
+12-02 21:49:53.210 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:53.210 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+12-02 21:49:53.247 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:53.255 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.6389 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:53.256 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.6389 scope=FULL_URL indicators=[]
+12-02 21:49:53.256 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240993209991 type=URL_INSPECTION status=UNKNOWN risk=0.6389 corr=local-url-1796240993209
+12-02 21:49:53.257 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=2
+12-02 21:49:53.257 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:53.257 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+
+=== [EN #3/10] (benign) https://expediapartnercentral.com/ | source: Tranco top10k JZYLY (held-out test split) | verdict=UNKNOWN (risk=0.526142) ===
+12-02 21:49:53.990 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:53.991 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.526142 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:53.991 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.526142 scope=FULL_URL indicators=[]
+12-02 21:49:53.991 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240993991091 type=URL_INSPECTION status=UNKNOWN risk=0.526142 corr=local-url-1796240993991
+12-02 21:49:53.991 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=3
+12-02 21:49:53.991 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:53.991 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+12-02 21:49:53.991 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:53.992 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.526142 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:53.992 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.526142 scope=FULL_URL indicators=[]
+12-02 21:49:53.992 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240993991091 type=URL_INSPECTION status=UNKNOWN risk=0.526142 corr=local-url-1796240993991
+12-02 21:49:53.992 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=3
+12-02 21:49:53.992 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:53.993 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+
+=== [EN #4/10] (benign) https://shahrekhabar.com/ | source: Tranco top10k JZYLY (held-out test split) | verdict=UNKNOWN (risk=0.214832) ===
+12-02 21:49:54.771 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:54.771 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.214832 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:54.771 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.214832 scope=FULL_URL indicators=[]
+12-02 21:49:54.771 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240994771221 type=URL_INSPECTION status=UNKNOWN risk=0.214832 corr=local-url-1796240994771
+12-02 21:49:54.772 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=4
+12-02 21:49:54.772 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:54.772 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+12-02 21:49:54.829 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:54.843 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.214832 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:54.844 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.214832 scope=FULL_URL indicators=[]
+12-02 21:49:54.844 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240994771221 type=URL_INSPECTION status=UNKNOWN risk=0.214832 corr=local-url-1796240994771
+12-02 21:49:54.844 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=4
+12-02 21:49:54.845 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:54.845 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+
+=== [EN #5/10] (benign) https://24sata.hr/ | source: Tranco top10k JZYLY (held-out test split) | verdict=UNKNOWN (risk=0.201848) ===
+12-02 21:49:55.603 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:55.603 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.201848 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:55.603 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.201848 scope=FULL_URL indicators=[]
+12-02 21:49:55.603 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240995603183 type=URL_INSPECTION status=UNKNOWN risk=0.201848 corr=local-url-1796240995603
+12-02 21:49:55.603 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=5
+12-02 21:49:55.603 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:55.603 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+12-02 21:49:55.635 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:55.643 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.201848 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:55.644 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.201848 scope=FULL_URL indicators=[]
+12-02 21:49:55.644 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240995603183 type=URL_INSPECTION status=UNKNOWN risk=0.201848 corr=local-url-1796240995603
+12-02 21:49:55.644 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=5
+12-02 21:49:55.645 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=HIGH score=0.668879 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:55.645 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=HIGH score=0.668879
+
+=== [EN #6/10] (malicious) https://process-3riversfcu-online.firebaseapp.com/ | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.999942) ===
+12-02 21:49:56.441 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:56.441 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.999942 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:56.442 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.999942 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:49:56.442 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240996441761 type=URL_INSPECTION status=MALICIOUS risk=0.999942 corr=local-url-1796240996441
+12-02 21:49:56.442 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=6
+12-02 21:49:56.442 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:56.442 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:49:56.443 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:56.444 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.999942 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:56.444 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.999942 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:49:56.445 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240996441761 type=URL_INSPECTION status=MALICIOUS risk=0.999942 corr=local-url-1796240996441
+12-02 21:49:56.446 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=6
+12-02 21:49:56.446 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:56.447 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [EN #7/10] (malicious) https://paypal-4389id.icu/o/ob8hd/7356287734976512#selectedbank9 | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.925571) ===
+12-02 21:49:57.419 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:57.420 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.925571 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:57.420 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.925571 scope=FULL_URL indicators=[HIGH_RISK_TLD, ML_URL_LEXICAL_THRESHOLD_EXCEEDED, THREAT_INTEL_DOMAIN_MATCH]
+12-02 21:49:57.421 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240997419995 type=URL_INSPECTION status=MALICIOUS risk=0.925571 corr=local-url-1796240997419
+12-02 21:49:57.421 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=7
+12-02 21:49:57.421 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:57.421 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:49:57.490 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:57.500 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.925571 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:57.500 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.925571 scope=FULL_URL indicators=[HIGH_RISK_TLD, ML_URL_LEXICAL_THRESHOLD_EXCEEDED, THREAT_INTEL_DOMAIN_MATCH]
+12-02 21:49:57.501 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240997419995 type=URL_INSPECTION status=MALICIOUS risk=0.925571 corr=local-url-1796240997419
+12-02 21:49:57.501 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=7
+12-02 21:49:57.501 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:57.501 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [EN #8/10] (malicious) https://cuentajamarcom-pagos-colombia.vercel.app/ | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.999922) ===
+12-02 21:49:58.210 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:58.210 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.999922 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:58.210 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.999922 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:49:58.210 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240998210455 type=URL_INSPECTION status=MALICIOUS risk=0.999922 corr=local-url-1796240998210
+12-02 21:49:58.210 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=8
+12-02 21:49:58.211 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:58.211 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:49:58.213 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:58.223 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.999922 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:58.224 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.999922 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:49:58.224 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240998210455 type=URL_INSPECTION status=MALICIOUS risk=0.999922 corr=local-url-1796240998210
+12-02 21:49:58.224 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=8
+12-02 21:49:58.224 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:58.225 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [EN #9/10] (malicious) https://claimmemesolana.web.app/ | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.997156) ===
+12-02 21:49:58.757 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:58.757 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.997156 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:58.758 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.997156 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:49:58.758 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240998757671 type=URL_INSPECTION status=MALICIOUS risk=0.997156 corr=local-url-1796240998757
+12-02 21:49:58.758 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=9
+12-02 21:49:58.758 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:58.758 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:49:58.760 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:58.760 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.997156 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:58.760 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.997156 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:49:58.761 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240998757671 type=URL_INSPECTION status=MALICIOUS risk=0.997156 corr=local-url-1796240998757
+12-02 21:49:58.761 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=9
+12-02 21:49:58.761 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:58.761 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [EN #10/10] (malicious) https://cilesperfui.weebly.com/ | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.99588) ===
+12-02 21:49:59.317 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:59.318 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.99588 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:59.318 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.99588 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:49:59.318 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240999317944 type=URL_INSPECTION status=MALICIOUS risk=0.99588 corr=local-url-1796240999317
+12-02 21:49:59.318 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=10
+12-02 21:49:59.318 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:59.318 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:49:59.321 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:59.329 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.99588 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:49:59.330 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.99588 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:49:59.330 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240999317944 type=URL_INSPECTION status=MALICIOUS risk=0.99588 corr=local-url-1796240999317
+12-02 21:49:59.330 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=10
+12-02 21:49:59.330 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:59.331 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #1/10] (benign) https://www.htmhell.dev/adventcalendar/2026/21/ | source: Public RSS/JSON benign_deep_urls.txt (held-out test split) | verdict=UNKNOWN (risk=0.668879) ===
+12-02 21:49:59.867 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:59.867 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.668879 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:59.867 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.668879 scope=FULL_URL indicators=[]
+12-02 21:49:59.867 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796240999867403 type=URL_INSPECTION status=UNKNOWN risk=0.668879 corr=local-url-1796240999867
+12-02 21:49:59.867 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=11
+12-02 21:49:59.868 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:59.868 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:49:59.869 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:49:59.869 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.668879 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:49:59.869 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.668879 scope=FULL_URL indicators=[]
+12-02 21:49:59.870 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796240999867403 type=URL_INSPECTION status=UNKNOWN risk=0.668879 corr=local-url-1796240999867
+12-02 21:49:59.870 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=11
+12-02 21:49:59.870 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:49:59.870 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #2/10] (benign) https://en.wikipedia.org/wiki/Bandy | source: Public RSS/JSON benign_deep_urls.txt (held-out test split) | verdict=UNKNOWN (risk=0.6389) ===
+12-02 21:50:00.532 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:00.532 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.6389 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:50:00.533 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.6389 scope=FULL_URL indicators=[]
+12-02 21:50:00.533 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241000532232 type=URL_INSPECTION status=UNKNOWN risk=0.6389 corr=local-url-1796241000532
+12-02 21:50:00.534 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=12
+12-02 21:50:00.534 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:00.534 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:00.537 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:00.537 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.6389 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:50:00.537 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.6389 scope=FULL_URL indicators=[]
+12-02 21:50:00.538 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241000532232 type=URL_INSPECTION status=UNKNOWN risk=0.6389 corr=local-url-1796241000532
+12-02 21:50:00.538 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=12
+12-02 21:50:00.539 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:00.539 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #3/10] (benign) https://expediapartnercentral.com/ | source: Tranco top10k JZYLY (held-out test split) | verdict=UNKNOWN (risk=0.526142) ===
+12-02 21:50:01.405 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:01.405 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.526142 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:50:01.406 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.526142 scope=FULL_URL indicators=[]
+12-02 21:50:01.406 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241001405833 type=URL_INSPECTION status=UNKNOWN risk=0.526142 corr=local-url-1796241001405
+12-02 21:50:01.406 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=13
+12-02 21:50:01.406 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:01.406 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:01.406 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:01.406 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.526142 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:50:01.406 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.526142 scope=FULL_URL indicators=[]
+12-02 21:50:01.406 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241001405833 type=URL_INSPECTION status=UNKNOWN risk=0.526142 corr=local-url-1796241001405
+12-02 21:50:01.407 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=13
+12-02 21:50:01.407 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:01.407 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #4/10] (benign) https://shahrekhabar.com/ | source: Tranco top10k JZYLY (held-out test split) | verdict=UNKNOWN (risk=0.214832) ===
+12-02 21:50:02.145 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:02.145 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.214832 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:50:02.146 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.214832 scope=FULL_URL indicators=[]
+12-02 21:50:02.146 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241002145800 type=URL_INSPECTION status=UNKNOWN risk=0.214832 corr=local-url-1796241002145
+12-02 21:50:02.146 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=14
+12-02 21:50:02.146 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:02.146 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:02.148 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:02.148 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.214832 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:50:02.148 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.214832 scope=FULL_URL indicators=[]
+12-02 21:50:02.148 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241002145800 type=URL_INSPECTION status=UNKNOWN risk=0.214832 corr=local-url-1796241002145
+12-02 21:50:02.148 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=14
+12-02 21:50:02.149 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:02.160 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #5/10] (benign) https://24sata.hr/ | source: Tranco top10k JZYLY (held-out test split) | verdict=UNKNOWN (risk=0.201848) ===
+12-02 21:50:03.042 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:03.043 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.201848 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:50:03.043 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.201848 scope=FULL_URL indicators=[]
+12-02 21:50:03.043 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241003043050 type=URL_INSPECTION status=UNKNOWN risk=0.201848 corr=local-url-1796241003043
+12-02 21:50:03.043 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=15
+12-02 21:50:03.043 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:03.043 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:03.043 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:03.044 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.201848 thr=0.675 status=UNKNOWN tier=UNKNOWN scope=FULL_URL
+12-02 21:50:03.044 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=UNKNOWN tier=UNKNOWN risk=0.201848 scope=FULL_URL indicators=[]
+12-02 21:50:03.044 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241003043050 type=URL_INSPECTION status=UNKNOWN risk=0.201848 corr=local-url-1796241003043
+12-02 21:50:03.044 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=15
+12-02 21:50:03.044 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:03.045 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #6/10] (malicious) https://process-3riversfcu-online.firebaseapp.com/ | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.999942) ===
+12-02 21:50:03.896 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:03.897 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.999942 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:03.898 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.999942 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:50:03.898 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241003896565 type=URL_INSPECTION status=MALICIOUS risk=0.999942 corr=local-url-1796241003896
+12-02 21:50:03.898 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=16
+12-02 21:50:03.898 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:03.898 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:03.902 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:03.903 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.999942 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:03.904 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.999942 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:50:03.905 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241003896565 type=URL_INSPECTION status=MALICIOUS risk=0.999942 corr=local-url-1796241003896
+12-02 21:50:03.965 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=16
+12-02 21:50:03.966 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:03.966 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #7/10] (malicious) https://paypal-4389id.icu/o/ob8hd/7356287734976512#selectedbank9 | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.925571) ===
+12-02 21:50:04.613 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:04.613 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.925571 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:04.613 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.925571 scope=FULL_URL indicators=[HIGH_RISK_TLD, ML_URL_LEXICAL_THRESHOLD_EXCEEDED, THREAT_INTEL_DOMAIN_MATCH]
+12-02 21:50:04.613 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241004613331 type=URL_INSPECTION status=MALICIOUS risk=0.925571 corr=local-url-1796241004613
+12-02 21:50:04.613 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=17
+12-02 21:50:04.614 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:04.614 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:04.615 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:04.616 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.925571 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:04.616 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.925571 scope=FULL_URL indicators=[HIGH_RISK_TLD, ML_URL_LEXICAL_THRESHOLD_EXCEEDED, THREAT_INTEL_DOMAIN_MATCH]
+12-02 21:50:04.616 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241004613331 type=URL_INSPECTION status=MALICIOUS risk=0.925571 corr=local-url-1796241004613
+12-02 21:50:04.616 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=17
+12-02 21:50:04.616 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:04.617 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #8/10] (malicious) https://cuentajamarcom-pagos-colombia.vercel.app/ | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.999922) ===
+12-02 21:50:05.215 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:05.215 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.999922 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:05.215 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.999922 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:50:05.216 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241005215630 type=URL_INSPECTION status=MALICIOUS risk=0.999922 corr=local-url-1796241005215
+12-02 21:50:05.216 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=18
+12-02 21:50:05.216 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:05.216 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:05.217 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:05.218 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.999922 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:05.218 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.999922 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:50:05.218 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241005215630 type=URL_INSPECTION status=MALICIOUS risk=0.999922 corr=local-url-1796241005215
+12-02 21:50:05.218 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=18
+12-02 21:50:05.218 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:05.218 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #9/10] (malicious) https://claimmemesolana.web.app/ | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.997156) ===
+12-02 21:50:05.823 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:05.824 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.997156 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:05.824 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.997156 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:50:05.824 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241005823940 type=URL_INSPECTION status=MALICIOUS risk=0.997156 corr=local-url-1796241005823
+12-02 21:50:05.824 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=19
+12-02 21:50:05.824 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:05.824 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:05.826 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:05.826 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.997156 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:05.826 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.997156 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:50:05.826 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241005823940 type=URL_INSPECTION status=MALICIOUS risk=0.997156 corr=local-url-1796241005823
+12-02 21:50:05.826 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=19
+12-02 21:50:05.827 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:05.827 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+
+=== [AR #10/10] (malicious) https://cilesperfui.weebly.com/ | source: PhishTank online-valid.csv (held-out test split) | verdict=MALICIOUS (risk=0.99588) ===
+12-02 21:50:06.481 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:06.481 22178 22178 I flutter : [AEGIS_URL] Layer 2 classifier model=aegis-url-logreg-v1 prob=0.99588 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:06.482 22178 22178 I flutter : [AEGIS_URL] inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.99588 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:50:06.482 22178 22178 I flutter : [AEGIS_FUSION] ingestEvent id=local-url-1796241006481788 type=URL_INSPECTION status=MALICIOUS risk=0.99588 corr=local-url-1796241006481
+12-02 21:50:06.482 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow start correlationId=null totalBuffered=20
+12-02 21:50:06.482 22178 22178 I flutter : [AEGIS_FUSION] evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:06.482 22178 22178 I flutter : [AEGIS_FUSION] inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942
+12-02 21:50:06.483 22178 22178 I AEGIS_URL: inspectUrlLocally start source=MANUAL_INPUT domainOnly=false cloudConsent=false
+12-02 21:50:06.484 22178 22178 I AEGIS_URL: Layer 2 classifier model=aegis-url-logreg-v1 prob=0.99588 thr=0.675 status=MALICIOUS tier=HIGH_RISK scope=FULL_URL
+12-02 21:50:06.484 22178 22178 I AEGIS_URL: inspectUrlLocally complete status=MALICIOUS tier=HIGH_RISK risk=0.99588 scope=FULL_URL indicators=[FREE_HOSTING_OR_SHORTENER, ML_URL_LEXICAL_THRESHOLD_EXCEEDED]
+12-02 21:50:06.484 22178 22178 I AEGIS_FUSION: ingestEvent id=local-url-1796241006481788 type=URL_INSPECTION status=MALICIOUS risk=0.99588 corr=local-url-1796241006481
+12-02 21:50:06.484 22178 22178 I AEGIS_FUSION: evaluateWindow start correlationId=null totalBuffered=20
+12-02 21:50:06.495 22178 22178 I AEGIS_FUSION: evaluateWindow success riskLevel=CRITICAL score=0.999942 action=REQUIRE_STEP_UP_AUTH contributions=1
+12-02 21:50:06.495 22178 22178 I AEGIS_FUSION: inspectUrlLocally fusion updated riskLevel=CRITICAL score=0.999942

@@ -1,0 +1,234 @@
+openapi: 3.1.0
+info:
+  title: AEGIS-X API Contract
+  version: 1.0.0
+  description: >
+    Optional, consent-based backend API contracts for AEGIS-X. Local-first
+    processing is the default; remote endpoints require explicit consent,
+    authentication, TLS, and strict privacy redaction.
+servers:
+  - url: https://api.aegis-x.local
+paths:
+  /health:
+    get:
+      summary: Service health and model availability check
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service status and loaded model availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /v1/events:
+    post:
+      summary: Ingest a normalized cross-modal SecurityEvent
+      operationId: ingestSecurityEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecurityEvent"
+      responses:
+        "202":
+          description: Event accepted into sliding window
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestionAck"
+        "400":
+          description: Validation or privacy policy failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/fusion/evaluate:
+    post:
+      summary: Evaluate cross-modal risk across active sliding window events
+      operationId: evaluateFusion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FusionEvaluateRequest"
+      responses:
+        "200":
+          description: Order-agnostic baseline fusion decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FusionDecision"
+  /v1/voice/verify:
+    post:
+      summary: Optional consent-based remote voice verification and anti-spoofing
+      operationId: verifyVoiceRemote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoiceVerifyRequest"
+      responses:
+        "200":
+          description: Separate speaker identity, anti-spoof, and liveness outputs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoiceVerifyResponse"
+        "422":
+          description: Unsupported audio format or insufficient quality
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/url/inspect:
+    post:
+      summary: SSRF-safe isolated URL inspection
+      operationId: inspectUrl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UrlInspectRequest"
+      responses:
+        "200":
+          description: URL risk indicators, redirect chain, and explanation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UrlInspectResponse"
+        "400":
+          description: Malformed URL or blocked SSRF destination
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/profile:
+    delete:
+      summary: Delete enrolled voice template metadata and user data
+      operationId: deleteProfile
+      responses:
+        "200":
+          description: Profile deletion confirmation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, deleted_at_utc]
+                properties:
+                  deleted: { type: boolean }
+                  deleted_at_utc: { type: string, format: date-time }
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, schema_version, models]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        schema_version: { type: string, const: "1.0.0" }
+        models:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [AVAILABLE, MODEL_UNAVAILABLE]
+    ErrorResponse:
+      type: object
+      required: [error_code, message]
+      properties:
+        error_code:
+          type: string
+          enum:
+            - SCHEMA_VERSION_UNSUPPORTED
+            - VALIDATION_ERROR
+            - PRIVACY_POLICY_VIOLATION
+            - MODEL_UNAVAILABLE
+            - SSRF_BLOCKED
+            - CONSENT_REQUIRED
+            - UNSUPPORTED_MEDIA
+        message: { type: string }
+    IngestionAck:
+      type: object
+      required: [accepted, event_id, duplicate_status, is_late]
+      properties:
+        accepted: { type: boolean }
+        event_id: { type: string }
+        duplicate_status:
+          type: string
+          enum: [UNIQUE, DUPLICATE_EVENT_ID, DUPLICATE_EVIDENCE]
+        is_late: { type: boolean }
+    FusionEvaluateRequest:
+      type: object
+      required: [correlation_id]
+      properties:
+        correlation_id: { type: string }
+        reference_time_utc: { type: string, format: date-time }
+    VoiceVerifyRequest:
+      type: object
+      required: [consent_granted, audio_ref, sample_rate_hz, channel_count]
+      properties:
+        consent_granted: { type: boolean }
+        audio_ref: { type: string }
+        sample_rate_hz: { type: integer, minimum: 8000 }
+        channel_count: { type: integer, enum: [1, 2] }
+        challenge_id: { type: ["string", "null"] }
+        financial_action: { type: boolean, default: false }
+    VoiceVerifyResponse:
+      type: object
+      required:
+        - speaker_status
+        - spoof_status
+        - liveness_status
+        - quality_status
+        - combined_decision
+        - step_up_required
+        - model_versions
+        - explanation
+      properties:
+        speaker_status:
+          type: string
+          enum: [MATCH, NON_MATCH, UNCERTAIN, INSUFFICIENT_AUDIO, MODEL_UNAVAILABLE]
+        speaker_similarity: { type: ["number", "null"] }
+        spoof_status:
+          type: string
+          enum: [GENUINE, SPOOF_SUSPECTED, UNCERTAIN, MODEL_UNAVAILABLE]
+        spoof_score: { type: ["number", "null"] }
+        liveness_status:
+          type: string
+          enum: [PASSED, FAILED, UNCERTAIN, EXPIRED, UNAVAILABLE]
+        quality_status: { type: string }
+        combined_decision:
+          type: string
+          enum: [VERIFIED, REJECTED, UNCERTAIN, RETRY_REQUIRED]
+        step_up_required: { type: boolean }
+        model_versions:
+          type: object
+          additionalProperties: { type: string }
+        explanation: { type: string }
+    UrlInspectRequest:
+      type: object
+      required: [url, allow_sandbox_fetch]
+      properties:
+        url: { type: string, maxLength: 2048 }
+        allow_sandbox_fetch: { type: boolean, default: false }
+    UrlInspectResponse:
+      type: object
+      required: [canonical_url, status, risk_score, indicators, redirect_chain, explanation]
+      properties:
+        canonical_url: { type: string }
+        status: { type: string, enum: [BENIGN, SUSPICIOUS, MALICIOUS, BLOCKED, UNKNOWN] }
+        risk_score: { type: ["number", "null"] }
+        indicators:
+          type: array
+          items: { type: string }
+        redirect_chain:
+          type: array
+          items: { type: string }
+        explanation: { type: string }
+    SecurityEvent:
+      $ref: "../schemas/security_event.schema.json"
+    FusionDecision:
+      $ref: "../schemas/fusion_decision.schema.json"

@@ -1,0 +1,50 @@
+{
+  "system_resource_metrics": [
+    {
+      "module_name": "ecapa_tdnn",
+      "model_version": "speechbrain/spkrec-ecapa-voxceleb",
+      "checkpoint_sha256": "0575cb64845e6b9a10db9bcb74d5ac32b326b8dc90352671d345e2ee3d0126a2",
+      "runs": 10,
+      "mean_latency_ms": 141.328,
+      "p95_latency_ms": 157.147,
+      "cpu_time_delta_s": 14.0,
+      "rss_before_mb": 449.39,
+      "rss_after_mb": 442.27,
+      "note": "2.0s 16kHz mono waveform -> 192-D float32 embedding (CPU)."
+    },
+    {
+      "module_name": "aasist",
+      "model_version": "clovaai/aasist",
+      "checkpoint_sha256": "51d2d9cf0738172f61e2a384ec50a54a55363240f67c971ed55a92435bc1a1c0",
+      "runs": 10,
+      "mean_latency_ms": 202.747,
+      "p95_latency_ms": 222.386,
+      "cpu_time_delta_s": 19.9219,
+      "rss_before_mb": 634.89,
+      "rss_after_mb": 710.79,
+      "note": "64,600-sample (~4.04s) 16kHz mono waveform -> anti-spoof score (CPU)."
+    },
+    {
+      "module_name": "whisper_tiny_asr",
+      "model_version": "openai/whisper-tiny",
+      "checkpoint_sha256": null,
+      "runs": 5,
+      "mean_latency_ms": 217.441,
+      "p95_latency_ms": 248.616,
+      "cpu_time_delta_s": 10.5312,
+      "rss_before_mb": 1042.0,
+      "rss_after_mb": 1043.68,
+      "note": "2.0s 16kHz mono waveform offline English transcription (CPU)."
+    }
+  ],
+  "dataset_biometric_metrics": {
+    "status": "TBD_EXTERNAL_DATASETS_REQUIRED",
+    "eer": null,
+    "far": null,
+    "frr": null,
+    "apcer": null,
+    "bpcer": null,
+    "acer": null,
+    "note": "Speaker-disjoint VoxCeleb/ASVspoof/URLhaus corpora are not bundled on disk; real-world EER/FAR/FRR/APCER/BPCER/ACER metrics remain TBD and are never fabricated."
+  }
+}

@@ -1,0 +1,277 @@
+import '../models/fusion_decision.dart';
+import '../models/security_event.dart';
+
+/// Typed internal repository interfaces for AEGIS-X Flutter layers (AX-005).
+///
+/// Concrete implementations are wired in Phase 7-9 without putting business
+/// logic or fake scores into widgets.
+
+class VoiceProfileSummary {
+  const VoiceProfileSummary({
+    required this.profileId,
+    required this.enrolledAtUtc,
+    required this.sampleCount,
+    required this.modelVersion,
+    required this.encryptedAtRest,
+  });
+
+  final String profileId;
+  final DateTime enrolledAtUtc;
+  final int sampleCount;
+  final String modelVersion;
+  final bool encryptedAtRest;
+}
+
+class VoiceAnalysisReport {
+  const VoiceAnalysisReport({
+    required this.speakerStatus,
+    required this.speakerSimilarity,
+    required this.spoofStatus,
+    required this.spoofScore,
+    required this.livenessStatus,
+    required this.qualityStatus,
+    required this.stepUpRequired,
+    required this.modelVersions,
+    required this.explanation,
+    this.reasonCode = 'VOICE_BACKEND_VERIFIED',
+    this.reasonParams = const <String, Object?>{},
+  });
+
+  final EventStatus speakerStatus;
+  final double? speakerSimilarity;
+  final EventStatus spoofStatus;
+  final double? spoofScore;
+  final EventStatus livenessStatus;
+  final QualityStatus qualityStatus;
+  final bool stepUpRequired;
+  final Map<String, String> modelVersions;
+  final String explanation;
+  final String reasonCode;
+  final Map<String, Object?> reasonParams;
+}
+
+enum UrlRiskTier {
+  safe('SAFE'),
+  suspicious('SUSPICIOUS'),
+  highRisk('HIGH_RISK'),
+  unknown('UNKNOWN'),
+  error('ERROR');
+
+  const UrlRiskTier(this.wireValue);
+  final String wireValue;
+}
+
+enum UrlAnalysisScope {
+  fullUrl('FULL_URL'),
+  domainOnly('DOMAIN_ONLY');
+
+  const UrlAnalysisScope(this.wireValue);
+  final String wireValue;
+}
+
+enum UrlDetectionSource {
+  manualInput('MANUAL_INPUT'),
+  androidActionSend('ANDROID_ACTION_SEND'),
+  androidActionView('ANDROID_ACTION_VIEW'),
+  localVpnDns('LOCAL_VPN_DNS'),
+  localVpnSni('LOCAL_VPN_SNI'),
+  localVpnIp('LOCAL_VPN_IP'),
+  qaIntent('QA_INTENT');
+
+  const UrlDetectionSource(this.wireValue);
+  final String wireValue;
+}
+
+enum UrlConfirmationAction {
+  pending('PENDING'),
+  goBackBlocked('GO_BACK_BLOCKED'),
+  continueAnyway('CONTINUE_ANYWAY');
+
+  const UrlConfirmationAction(this.wireValue);
+  final String wireValue;
+}
+
+enum VpnProtectionStatus {
+  disconnected('DISCONNECTED'),
+  connecting('CONNECTING'),
+  active('ACTIVE'),
+  revoked('REVOKED'),
+  error('ERROR');
+
+  const VpnProtectionStatus(this.wireValue);
+  final String wireValue;
+
+  static VpnProtectionStatus fromWire(String wire) =>
+      VpnProtectionStatus.values.firstWhere(
+        (VpnProtectionStatus s) => s.wireValue == wire.toUpperCase(),
+        orElse: () => VpnProtectionStatus.disconnected,
+      );
+}
+
+class UrlProtectionEvent {
+  const UrlProtectionEvent({
+    required this.eventId,
+    required this.timestampUtc,
+    required this.target,
+    this.normalizedUrl,
+    required this.riskTier,
+    required this.status,
+    required this.source,
+    required this.analysisScope,
+    this.blocked = false,
+    this.userAction = UrlConfirmationAction.pending,
+    this.reasonCode = 'URL_ML_UNVERIFIED',
+    this.indicators = const <String>[],
+  });
+
+  final String eventId;
+  final DateTime timestampUtc;
+  final String target;
+  final String? normalizedUrl;
+  final UrlRiskTier riskTier;
+  final EventStatus status;
+  final UrlDetectionSource source;
+  final UrlAnalysisScope analysisScope;
+  final bool blocked;
+  final UrlConfirmationAction userAction;
+  final String reasonCode;
+  final List<String> indicators;
+}
+
+class UrlInspectionReport {
+  const UrlInspectionReport({
+    required this.canonicalUrl,
+    required this.status,
+    required this.riskScore,
+    required this.indicators,
+    required this.redirectChain,
+    required this.explanation,
+    this.reasonCode = 'URL_ML_UNVERIFIED',
+    this.reasonParams = const <String, Object?>{},
+    this.originalUrl = '',
+    this.finalUrl = '',
+    this.riskTier = UrlRiskTier.unknown,
+    this.confidence,
+    this.analysisScope = UrlAnalysisScope.fullUrl,
+    this.detectionSource = UrlDetectionSource.manualInput,
+    this.redirectAnalysisComplete = false,
+    this.recommendedAction = RecommendedAction.blockLinkUntilConfirmed,
+    this.timestampUtc,
+    this.isShortenedUrl = false,
+    this.userAction = UrlConfirmationAction.pending,
+  });
+
+  final String canonicalUrl;
+  final EventStatus status;
+  final double? riskScore;
+  final List<String> indicators;
+  final List<String> redirectChain;
+  final String explanation;
+  final String reasonCode;
+  final Map<String, Object?> reasonParams;
+  final String originalUrl;
+  final String finalUrl;
+  final UrlRiskTier riskTier;
+  final double? confidence;
+  final UrlAnalysisScope analysisScope;
+  final UrlDetectionSource detectionSource;
+  final bool redirectAnalysisComplete;
+  final RecommendedAction recommendedAction;
+  final DateTime? timestampUtc;
+  final bool isShortenedUrl;
+  final UrlConfirmationAction userAction;
+
+  bool get requiresConfirmation =>
+      riskTier == UrlRiskTier.suspicious ||
+      riskTier == UrlRiskTier.highRisk ||
+      riskTier == UrlRiskTier.error ||
+      status == EventStatus.suspicious ||
+      status == EventStatus.malicious ||
+      status == EventStatus.blocked;
+
+  UrlInspectionReport copyWith({
+    UrlConfirmationAction? userAction,
+    bool? redirectAnalysisComplete,
+    String? finalUrl,
+    List<String>? redirectChain,
+  }) =>
+      UrlInspectionReport(
+        canonicalUrl: canonicalUrl,
+        status: status,
+        riskScore: riskScore,
+        indicators: indicators,
+        redirectChain: redirectChain ?? this.redirectChain,
+        explanation: explanation,
+        reasonCode: reasonCode,
+        reasonParams: reasonParams,
+        originalUrl: originalUrl,
+        finalUrl: finalUrl ?? this.finalUrl,
+        riskTier: riskTier,
+        confidence: confidence,
+        analysisScope: analysisScope,
+        detectionSource: detectionSource,
+        redirectAnalysisComplete:
+            redirectAnalysisComplete ?? this.redirectAnalysisComplete,
+        recommendedAction: recommendedAction,
+        timestampUtc: timestampUtc,
+        isShortenedUrl: isShortenedUrl,
+        userAction: userAction ?? this.userAction,
+      );
+}
+
+enum PlatformCapabilityAvailability { available, limited, unavailable }
+
+class PlatformCapabilityMatrix {
+  const PlatformCapabilityMatrix({
+    required this.platformName,
+    required this.screenProtection,
+    required this.tapjackingProtection,
+    required this.foregroundMicrophoneCapture,
+    required this.osBiometricStepUp,
+    required this.globalMicControl,
+    required this.crossAppOverlayRemoval,
+    required this.smsOtpHarvesting,
+  });
+
+  final String platformName;
+  final PlatformCapabilityAvailability screenProtection;
+  final PlatformCapabilityAvailability tapjackingProtection;
+  final PlatformCapabilityAvailability foregroundMicrophoneCapture;
+  final PlatformCapabilityAvailability osBiometricStepUp;
+  final PlatformCapabilityAvailability globalMicControl;
+  final PlatformCapabilityAvailability crossAppOverlayRemoval;
+  final PlatformCapabilityAvailability smsOtpHarvesting;
+}
+
+abstract interface class VoiceSecurityRepository {
+  Future<VoiceProfileSummary?> getEnrolledProfile();
+  Future<VoiceProfileSummary> enrollVoice({
+    required bool explicitConsentGranted,
+    required List<String> localClipRefs,
+  });
+  Future<VoiceAnalysisReport> analyzeVoice({
+    required String localClipRef,
+    String? challengeId,
+    bool financialAction = false,
+  });
+  Future<void> deleteVoiceProfile();
+}
+
+abstract interface class UrlSecurityRepository {
+  Future<UrlInspectionReport> inspectUrl({
+    required String rawUrl,
+    bool allowSandboxFetch = false,
+  });
+}
+
+abstract interface class RiskFusionRepository {
+  Future<void> ingestEvent(SecurityEvent event);
+  Future<FusionDecision> evaluateWindow({String? correlationId});
+  Future<List<SecurityEvent>> listRecentEvents({int limit = 50});
+  Future<void> clearLocalEvents();
+}
+
+abstract interface class PlatformSecurityRepository {
+  Future<PlatformCapabilityMatrix> getCapabilities();
+  Future<bool> authenticateStepUp({required String localizedReason});
+}

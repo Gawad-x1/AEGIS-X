@@ -1,0 +1,115 @@
+{
+  "generated_at_utc": "2026-12-02T17:40:09.193588+00:00",
+  "seed": 42,
+  "split_counts": {
+    "train": 15211,
+    "val": 3218,
+    "test": 3242,
+    "held_out_deep_benign_count": 11,
+    "domain_disjoint_verified": true
+  },
+  "removed_path_derived_features": [
+    "suspicious_token_norm",
+    "has_executable_ext"
+  ],
+  "current_model": {
+    "variant": "current_15f_with_token_and_exec_ext",
+    "feature_count": 15,
+    "features": [
+      "host_length_norm",
+      "dot_count_norm",
+      "subdomain_count_norm",
+      "host_entropy_norm",
+      "digit_ratio_host",
+      "hyphen_count_host_norm",
+      "is_punycode",
+      "is_ip_literal",
+      "is_http",
+      "has_userinfo",
+      "non_standard_port",
+      "suspicious_token_norm",
+      "high_risk_tld",
+      "is_free_hosting_or_shortener",
+      "has_executable_ext"
+    ],
+    "validation_selected_threshold": 0.675,
+    "test_metrics_at_val_threshold": {
+      "threshold": 0.675,
+      "total": 3242,
+      "tp": 1526,
+      "fp": 37,
+      "tn": 1412,
+      "fn": 267,
+      "precision": 0.976328,
+      "recall": 0.851088,
+      "f1": 0.909416,
+      "fpr": 0.025535,
+      "accuracy": 0.906231
+    },
+    "test_metrics_at_0_50": {
+      "threshold": 0.5,
+      "total": 3242,
+      "tp": 1599,
+      "fp": 85,
+      "tn": 1364,
+      "fn": 194,
+      "precision": 0.949525,
+      "recall": 0.891801,
+      "f1": 0.919758,
+      "fpr": 0.058661,
+      "accuracy": 0.913942
+    },
+    "test_roc_auc": 0.955344,
+    "test_ece": 0.02054,
+    "held_out_deep_benign_fpr": 0.454545
+  },
+  "path_ablated_model": {
+    "variant": "ablated_13f_path_derived_removed_host_scheme_only",
+    "feature_count": 13,
+    "features": [
+      "host_length_norm",
+      "dot_count_norm",
+      "subdomain_count_norm",
+      "host_entropy_norm",
+      "digit_ratio_host",
+      "hyphen_count_host_norm",
+      "is_punycode",
+      "is_ip_literal",
+      "is_http",
+      "has_userinfo",
+      "non_standard_port",
+      "high_risk_tld",
+      "is_free_hosting_or_shortener"
+    ],
+    "validation_selected_threshold": 0.675,
+    "test_metrics_at_val_threshold": {
+      "threshold": 0.675,
+      "total": 3242,
+      "tp": 1516,
+      "fp": 41,
+      "tn": 1408,
+      "fn": 277,
+      "precision": 0.973667,
+      "recall": 0.84551,
+      "f1": 0.905075,
+      "fpr": 0.028295,
+      "accuracy": 0.901912
+    },
+    "test_metrics_at_0_50": {
+      "threshold": 0.5,
+      "total": 3242,
+      "tp": 1584,
+      "fp": 90,
+      "tn": 1359,
+      "fn": 209,
+      "precision": 0.946237,
+      "recall": 0.883436,
+      "f1": 0.913758,
+      "fpr": 0.062112,
+      "accuracy": 0.907773
+    },
+    "test_roc_auc": 0.951834,
+    "test_ece": 0.022187,
+    "held_out_deep_benign_fpr": 0.545455
+  }
+}

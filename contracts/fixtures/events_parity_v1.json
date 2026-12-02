@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0.0",
+  "events": [
+    {
+      "event_id": "evt-voice-001",
+      "schema_version": "1.0.0",
+      "event_type": "SPEAKER_VERIFICATION",
+      "source_module": "ecapa_tdnn",
+      "event_time_utc": "2026-11-26T10:00:00Z",
+      "ingest_time_utc": "2026-11-26T10:00:01Z",
+      "confidence": 0.91,
+      "risk_score": 0.08,
+      "model_version": "ecapa-tdnn-v1",
+      "status": "MATCH",
+      "quality_status": "OK",
+      "evidence_reference": "spk-ev-001",
+      "privacy_classification": "PSEUDONYMIZED_RISK",
+      "correlation_id": "corr-001",
+      "attributes": {
+        "calibration_id": "cal-vox-v1",
+        "threshold": 0.45
+      }
+    },
+    {
+      "event_id": "evt-spoof-002",
+      "schema_version": "1.0.0",
+      "event_type": "AUDIO_ANTI_SPOOF",
+      "source_module": "aasist",
+      "event_time_utc": "2026-11-26T10:00:05Z",
+      "ingest_time_utc": "2026-11-26T10:00:06Z",
+      "confidence": 0.94,
+      "risk_score": 0.93,
+      "model_version": "aasist-asvspoof2019-v1",
+      "status": "SPOOF_SUSPECTED",
+      "quality_status": "OK",
+      "evidence_reference": "spoof-ev-002",
+      "privacy_classification": "PSEUDONYMIZED_RISK",
+      "correlation_id": "corr-001",
+      "attributes": {
+        "attack_category": "synthetic_tts"
+      }
+    },
+    {
+      "event_id": "evt-url-003",
+      "schema_version": "1.0.0",
+      "event_type": "URL_INSPECTION",
+      "source_module": "smart_url_inspector",
+      "event_time_utc": "2026-11-26T10:00:10Z",
+      "ingest_time_utc": "2026-11-26T10:00:12Z",
+      "confidence": 0.89,
+      "risk_score": 0.88,
+      "model_version": "url-lex-v1",
+      "status": "MALICIOUS",
+      "quality_status": "NOT_APPLICABLE",
+      "evidence_reference": "url-ev-003",
+      "privacy_classification": "PSEUDONYMIZED_RISK",
+      "correlation_id": "corr-001",
+      "attributes": {
+        "redirect_hops": 2,
+        "idn_homograph": true
+      }
+    },
+    {
+      "event_id": "evt-unavail-004",
+      "schema_version": "1.0.0",
+      "event_type": "AUDIO_ANTI_SPOOF",
+      "source_module": "aasist",
+      "event_time_utc": "2026-11-26T10:00:15Z",
+      "ingest_time_utc": "2026-11-26T10:00:15Z",
+      "confidence": null,
+      "risk_score": null,
+      "model_version": "unavailable",
+      "status": "MODEL_UNAVAILABLE",
+      "quality_status": "UNKNOWN",
+      "evidence_reference": "model-missing-004",
+      "privacy_classification": "INTERNAL_METADATA",
+      "correlation_id": "corr-002",
+      "attributes": {
+        "reason": "checkpoint_missing"
+      }
+    }
+  ]
+}

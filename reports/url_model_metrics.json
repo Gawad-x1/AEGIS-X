@@ -1,0 +1,55 @@
+{
+  "model_version": "aegis-url-logreg-v1",
+  "trained_at_utc": "2026-12-02T17:25:29.203394+00:00",
+  "seed": 42,
+  "dataset": {
+    "malicious_sources": [
+      "PhishTank online-valid.csv",
+      "OpenPhish feed.txt"
+    ],
+    "benign_sources": [
+      "Tranco top10k JZYLY",
+      "Public RSS/JSON benign deep HTTPS URLs (benign_deep_urls.txt)"
+    ],
+    "urlhaus_status": "HTTP 410 Gone (Auth-Key required since Oct 21, 2026)",
+    "domain_disjoint_verified": true,
+    "train_count": 15211,
+    "train_malicious": 8436,
+    "train_benign": 6775,
+    "val_count": 3218,
+    "test_count": 3242,
+    "test_malicious": 1793,
+    "test_benign": 1449
+  },
+  "validation_selected_threshold": 0.675,
+  "test_metrics_at_val_threshold": {
+    "threshold": 0.675,
+    "total": 3242,
+    "tp": 1526,
+    "fp": 37,
+    "tn": 1412,
+    "fn": 267,
+    "precision": 0.976328,
+    "recall": 0.851088,
+    "f1": 0.909416,
+    "fpr": 0.025535,
+    "accuracy": 0.906231
+  },
+  "test_metrics_at_0_50": {
+    "threshold": 0.5,
+    "total": 3242,
+    "tp": 1599,
+    "fp": 85,
+    "tn": 1364,
+    "fn": 194,
+    "precision": 0.949525,
+    "recall": 0.891801,
+    "f1": 0.919758,
+    "fpr": 0.058661,
+    "accuracy": 0.913942
+  },
+  "test_roc_auc": 0.955338,
+  "test_ece": 0.02054,
+  "held_out_deep_benign_count": 11,
+  "held_out_deep_benign_fpr": 0.454545
+}

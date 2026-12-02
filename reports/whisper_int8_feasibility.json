@@ -1,0 +1,25 @@
+{
+  "source_repo": "onnx-community/whisper-tiny",
+  "license": "MIT",
+  "artifacts_bytes": {
+    "encoder_model_int8.onnx": 10124977,
+    "decoder_model_merged_int8.onnx": 30719241,
+    "config.json": 2243,
+    "tokenizer.json": 2480466
+  },
+  "total_onnx_int8_bytes": 40844218,
+  "total_onnx_int8_mb": 38.95,
+  "tokenizer_bytes": 2480466,
+  "decoder_input_count": 19,
+  "decoder_requires_kv_cache_branch": true,
+  "host_cpu_benchmark": {
+    "device": "Windows x86_64 CPU (NOT SM-A566B; SM-A566B USB not attached)",
+    "session_load_ms": 777.95,
+    "encoder_mean_ms": 148.4,
+    "decoder_20_steps_ms": 493.72,
+    "total_5s_audio_20tok_ms": 642.12,
+    "rss_before_mb": 80.13,
+    "rss_after_mb": 362.62
+  },
+  "sm_a566b_on_device_status": "BLOCKED_DEVICE_NOT_ATTACHED"
+}

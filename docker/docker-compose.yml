@@ -1,0 +1,43 @@
+services:
+  aegis-backend:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      AEGIS_X_ENV: production
+      AEGIS_X_REQUIRE_TLS: "true"
+      AEGIS_X_ALLOW_DEV_SESSION_TOKEN: "false"
+      AEGIS_X_DATABASE_URL: sqlite:////data/aegis_metadata.db
+      # Supply via runtime secret manager / .env; never hardcode in compose.
+      AEGIS_X_AUTH_SECRET: ${AEGIS_X_AUTH_SECRET:?AEGIS_X_AUTH_SECRET must be set}
+    volumes:
+      - aegis_data:/data
+      - ../models:/app/models:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  url-sandbox-worker:
+    build:
+      context: ..
+      dockerfile: docker/url_sandbox.Dockerfile
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    mem_limit: 256m
+    cpus: 0.5
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    profiles:
+      - sandbox
+
+volumes:
+  aegis_data:

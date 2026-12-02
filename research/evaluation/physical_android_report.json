@@ -1,0 +1,7 @@
+{
+  "status": "REJECTED_EMULATOR_NOT_PHYSICAL",
+  "serial": "emulator-5554",
+  "is_physical_device": false,
+  "checked_at_utc": "2026-11-28T01:00:26.151656+00:00",
+  "message": "Detected Android Emulator; pass --allow-emulator-baseline only for explicit emulator baseline checks."
+}

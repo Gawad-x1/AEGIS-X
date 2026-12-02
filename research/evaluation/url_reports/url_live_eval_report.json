@@ -1,0 +1,65 @@
+{
+  "dataset_summary": {
+    "openphish_unique_domains": 289,
+    "tranco_deep_path_benign_domains": 500,
+    "tranco_list_id": "947L2",
+    "train_count": 394,
+    "val_count": 197,
+    "test_count": 198,
+    "is_placeholder_preserved": true
+  },
+  "held_out_test_uncalibrated_baseline": {
+    "roc_auc": 0.811452,
+    "ece": 0.315548,
+    "thr_0.35": {
+      "total_samples": 198,
+      "malicious_count": 73,
+      "benign_count": 125,
+      "applied_threshold": 0.35,
+      "precision": 0.142857,
+      "recall": 0.013699,
+      "f1": 0.025,
+      "fpr": 0.048
+    },
+    "thr_0.70": {
+      "total_samples": 198,
+      "malicious_count": 73,
+      "benign_count": 125,
+      "applied_threshold": 0.7,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0
+    }
+  },
+  "held_out_test_calibrated_logistic": {
+    "validation_selected_threshold": 0.325,
+    "roc_auc": 0.979836,
+    "ece": 0.148215,
+    "at_val_threshold": {
+      "total_samples": 198,
+      "malicious_count": 73,
+      "benign_count": 125,
+      "applied_threshold": 0.325,
+      "precision": 0.985294,
+      "recall": 0.917808,
+      "f1": 0.950355,
+      "fpr": 0.008
+    },
+    "at_0.50": {
+      "total_samples": 198,
+      "malicious_count": 73,
+      "benign_count": 125,
+      "applied_threshold": 0.5,
+      "precision": 0.983607,
+      "recall": 0.821918,
+      "f1": 0.895522,
+      "fpr": 0.008
+    }
+  },
+  "live_feed_inspector_smoke": {
+    "openphish_held_out_status": "MALICIOUS",
+    "benign_held_out_status": "BENIGN",
+    "ssrf_block_status": "BLOCKED"
+  }
+}

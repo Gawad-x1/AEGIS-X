@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aegis-x.local/contracts/schemas/fusion_decision.schema.json",
+  "title": "FusionDecision",
+  "description": "Order-agnostic cross-modal baseline fusion output schema (v1.0.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision_id",
+    "schema_version",
+    "correlation_id",
+    "evaluated_at_utc",
+    "window_start_utc",
+    "window_end_utc",
+    "risk_level",
+    "aggregated_risk_score",
+    "calibration_version",
+    "threshold_source",
+    "model_disclaimer",
+    "recommended_action",
+    "contributions",
+    "uncertainties",
+    "explanation_summary",
+    "event_ids_used"
+  ],
+  "properties": {
+    "decision_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "correlation_id": { "type": ["string", "null"], "maxLength": 128 },
+    "evaluated_at_utc": { "type": "string", "format": "date-time" },
+    "window_start_utc": { "type": "string", "format": "date-time" },
+    "window_end_utc": { "type": "string", "format": "date-time" },
+    "risk_level": {
+      "type": "string",
+      "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "INSUFFICIENT_EVIDENCE"]
+    },
+    "aggregated_risk_score": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "calibration_version": { "type": "string", "minLength": 1 },
+    "threshold_source": { "type": "string", "minLength": 1 },
+    "model_disclaimer": { "type": "string", "minLength": 1 },
+    "recommended_action": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "WARN_USER",
+        "REQUIRE_CHALLENGE",
+        "REQUIRE_STEP_UP_AUTH",
+        "BLOCK_LINK_UNTIL_CONFIRMED",
+        "COLLECT_MORE_EVIDENCE"
+      ]
+    },
+    "contributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "event_type",
+          "source_module",
+          "status",
+          "risk_score",
+          "weight_applied",
+          "evidence_reference"
+        ],
+        "properties": {
+          "event_id": { "type": "string" },
+          "event_type": { "type": "string" },
+          "source_module": { "type": "string" },
+          "status": { "type": "string" },
+          "risk_score": { "type": ["number", "null"] },
+          "weight_applied": { "type": "number", "minimum": 0.0 },
+          "evidence_reference": { "type": "string" }
+        }
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "explanation_summary": { "type": "string", "minLength": 1 },
+    "event_ids_used": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

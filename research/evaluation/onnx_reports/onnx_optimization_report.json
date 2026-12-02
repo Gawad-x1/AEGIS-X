@@ -1,0 +1,72 @@
+{
+  "ecapa_tdnn": [
+    {
+      "model": "ECAPA-TDNN",
+      "precision": "FP32",
+      "path": "C:\\Users\\Ahmad\\OneDrive\\\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a\\AEGIS-X\\models\\ecapa_tdnn\\ecapa_tdnn.onnx",
+      "size_bytes": 83750462,
+      "sha256": "aa526248d334c609dd2f9ab348c1fbe8d8cbd6d29571d490c5f738f8788b63b8",
+      "status": "VERIFIED",
+      "mean_latency_ms": 847.562,
+      "p95_latency_ms": 1114.341,
+      "rss_mb": 635.03,
+      "max_abs_diff_vs_pytorch": 1.5e-07,
+      "cosine_sim_vs_pytorch": 1.0
+    },
+    {
+      "model": "ECAPA-TDNN",
+      "precision": "INT8_DYNAMIC",
+      "path": "C:\\Users\\Ahmad\\OneDrive\\\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a\\AEGIS-X\\research\\evaluation\\onnx_reports\\optimized_candidates\\ecapa_tdnn_int8_dynamic.onnx",
+      "size_bytes": 21572440,
+      "sha256": "f85dc2be111d020f614883967f6d1d1038ad972ba5f17c70bfb0044b129c4e79",
+      "status": "VERIFIED",
+      "mean_latency_ms": 466.029,
+      "p95_latency_ms": 535.791,
+      "rss_mb": 629.99,
+      "max_abs_diff_vs_pytorch": 0.02353904,
+      "cosine_sim_vs_pytorch": 0.99135393
+    },
+    {
+      "model": "ECAPA-TDNN",
+      "precision": "FP16",
+      "path": "C:\\Users\\Ahmad\\OneDrive\\\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a\\AEGIS-X\\research\\evaluation\\onnx_reports\\optimized_candidates\\ecapa_tdnn_fp16.onnx",
+      "status": "UNSUPPORTED_OR_FAILED",
+      "error": "Nodes in a graph must be topologically sorted, however input 'graph_input_cast_0' of node: \nname: node_Shape_0 OpType: Shape\n is not output of any previous nodes."
+    }
+  ],
+  "aasist": [
+    {
+      "model": "AASIST",
+      "precision": "FP32",
+      "path": "C:\\Users\\Ahmad\\OneDrive\\\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a\\AEGIS-X\\models\\aasist\\aasist.onnx",
+      "size_bytes": 2180062,
+      "sha256": "db02b45e5c767a951e73bbf5ab013a0da39274753543124e8467d4e136bceb97",
+      "status": "VERIFIED",
+      "mean_latency_ms": 121.768,
+      "p95_latency_ms": 164.811,
+      "rss_mb": 926.43,
+      "max_abs_diff_vs_pytorch": 4.8e-07,
+      "cosine_sim_vs_pytorch": null
+    },
+    {
+      "model": "AASIST",
+      "precision": "INT8_DYNAMIC",
+      "path": "C:\\Users\\Ahmad\\OneDrive\\\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a\\AEGIS-X\\research\\evaluation\\onnx_reports\\optimized_candidates\\aasist_int8_dynamic.onnx",
+      "size_bytes": 1259267,
+      "sha256": "51bceb5aa6284500be9ae8f6c4f49329c8e3f6118c7662e90c60ed37fc0840fe",
+      "status": "VERIFIED",
+      "mean_latency_ms": 217.584,
+      "p95_latency_ms": 351.711,
+      "rss_mb": 1381.34,
+      "max_abs_diff_vs_pytorch": 0.49963379,
+      "cosine_sim_vs_pytorch": null
+    },
+    {
+      "model": "AASIST",
+      "precision": "FP16",
+      "path": "C:\\Users\\Ahmad\\OneDrive\\\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a\\AEGIS-X\\research\\evaluation\\onnx_reports\\optimized_candidates\\aasist_fp16.onnx",
+      "status": "UNSUPPORTED_OR_FAILED",
+      "error": "Nodes in a graph must be topologically sorted, however input 'graph_input_cast_0' of node: \nname: node_squeeze OpType: Squeeze\n is not output of any previous nodes."
+    }
+  ]
+}

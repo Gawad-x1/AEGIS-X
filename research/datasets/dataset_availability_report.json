@@ -1,0 +1,73 @@
+{
+  "audited_at_utc": "2026-11-28T07:27:16.079045+00:00",
+  "datasets": {
+    "voxceleb1": {
+      "dataset_id": "voxceleb1",
+      "name": "VoxCeleb1",
+      "path": "C:\\datasets\\voxceleb1",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "citations": [
+        "A. Nagrani, J. S. Chung, and A. Zisserman, 'VoxCeleb: A Large-Scale Speaker Identification Dataset,' Proc. Interspeech, pp. 2616-2620, 2017.",
+        "J. S. Chung, A. Nagrani, and A. Zisserman, 'VoxCeleb2: Deep Speaker Recognition,' Proc. Interspeech, pp. 1086-1090, 2018.",
+        "A. Nagrani, J. S. Chung, W. Xie, and A. Zisserman, 'VoxCeleb: Large-scale speaker verification in the wild,' Computer Speech & Language, vol. 60, 101027, 2020."
+      ],
+      "acquisition_instructions": "Request academic access via https://www.robots.ox.ac.uk/~vgg/data/voxceleb/vox1.html (accept CC BY 4.0 terms). Extract wav/ and official trial lists (veri_test.txt, veri_test2.txt, list_test_all2.txt, list_test_hard2.txt) under C:\\datasets\\voxceleb1\\.",
+      "status": "BLOCKED",
+      "reason": "Directory does not exist on disk: C:\\datasets\\voxceleb1",
+      "file_counts": {
+        "wav": 0,
+        "trial_lists": 0
+      },
+      "trial_lists": {},
+      "md5_verification": {
+        "status": "NO_DIRECTORY",
+        "checked": 0,
+        "matched": 0
+      }
+    },
+    "asvspoof2019_la": {
+      "dataset_id": "asvspoof2019_la",
+      "name": "ASVspoof 2019 Logical Access (LA)",
+      "path": "C:\\datasets\\asvspoof2019_la",
+      "license": "Open Data Commons Attribution License (ODC-By v1.0)",
+      "citations": [
+        "M. Todisco, X. Wang, V. Vestman, M. Sahidullah, H. Delgado, A. Nautsch, J. Yamagishi, N. Evans, T. Kinnunen, and K. A. Lee, 'ASVspoof 2019: Future Horizons in Spoofed and Fake Audio Detection,' Proc. Interspeech, pp. 1008-1012, 2019.",
+        "X. Wang, J. Yamagishi, M. Todisco, H. Delgado, A. Nautsch, N. Evans, M. Sahidullah, V. Vestman, T. Kinnunen, K. A. Lee, et al., 'ASVspoof 2019: A large-scale public database of synthesized, converted and replayed speech,' Computer Speech & Language, vol. 64, 101114, 2020."
+      ],
+      "acquisition_instructions": "Download ASVspoof 2019 LA from Edinburgh DataShare (https://datashare.ed.ac.uk/handle/10283/3336, ODC-By). Extract LA.zip so ASVspoof2019_LA_train, ASVspoof2019_LA_dev, ASVspoof2019_LA_eval, and ASVspoof2019_LA_cm_protocols reside under C:\\datasets\\asvspoof2019_la\\.",
+      "status": "BLOCKED",
+      "reason": "Directory does not exist on disk: C:\\datasets\\asvspoof2019_la",
+      "file_counts": {
+        "train": 0,
+        "dev": 0,
+        "eval": 0
+      },
+      "splits": {},
+      "md5_verification": {
+        "status": "NO_DIRECTORY",
+        "checked": 0,
+        "matched": 0
+      }
+    },
+    "asvspoof2021_df": {
+      "dataset_id": "asvspoof2021_df",
+      "name": "ASVspoof 2021 DeepFake (DF)",
+      "path": "NOT AVAILABLE",
+      "license": "Open Data Commons Attribution License (ODC-By v1.0)",
+      "citations": [
+        "J. Yamagishi, X. Wang, M. Todisco, M. Sahidullah, J. Patino, A. Nautsch, X. Liu, K. A. Lee, T. Kinnunen, N. Evans, and H. Delgado, 'ASVspoof 2021: accelerating progress in spoofed and deepfake speech detection,' Proc. ASVspoof 2021 Workshop, pp. 47-54, 2021."
+      ],
+      "acquisition_instructions": "Download ASVspoof 2021 DF evaluation audio and trial metadata from Zenodo (https://zenodo.org/records/4835108, ODC-By).",
+      "status": "BLOCKED",
+      "reason": "ASVspoof 2021 DF not supplied or directory does not exist on disk.",
+      "file_counts": {
+        "eval": 0
+      },
+      "md5_verification": {
+        "status": "NO_DIRECTORY",
+        "checked": 0,
+        "matched": 0
+      }
+    }
+  }
+}

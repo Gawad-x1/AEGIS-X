@@ -1,0 +1,14 @@
+{
+  "generated_at_utc": "2026-12-02T17:46:30Z",
+  "status": "BLOCKED_REAL_AUDIO_MISSING",
+  "target_device": "Samsung SM-A566B (RKCY5005A2T)",
+  "adb_device_attached": true,
+  "real_audio_dir": "tests/fixtures/audio/real/",
+  "real_audio_exists": false,
+  "target_model": "onnx-community/whisper-tiny INT8 (encoder_model_int8.onnx 10,124,977 B + decoder_model_merged_int8.onnx 30,719,241 B)",
+  "blocker": "SM-A566B (RKCY5005A2T) is attached over ADB, but tests/fixtures/audio/real/ does not exist on disk (0 real 5s 16kHz mono WAV files available). Synthetic audio excluded per rules.",
+  "sm_a566b_median_latency_ms": null,
+  "sm_a566b_p95_latency_ms": null,
+  "sm_a566b_peak_rss_kb": null,
+  "reference_host_cpu_measurement_file": "reports/whisper_int8_feasibility.json"
+}

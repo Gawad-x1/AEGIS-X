@@ -1,0 +1,61 @@
+{
+  "benchmark_type": "SYNTHETIC_CONTROLLED_SCENARIO",
+  "results": [
+    {
+      "is_synthetic_benchmark": true,
+      "macro_f1": 1.0,
+      "mean_eval_latency_ms": 0.2642,
+      "permutation_agreement_rate": 1.0,
+      "variant_name": "full_order_agnostic_baseline"
+    },
+    {
+      "is_synthetic_benchmark": true,
+      "macro_f1": 1.0,
+      "mean_eval_latency_ms": 0.1756,
+      "permutation_agreement_rate": 1.0,
+      "variant_name": "fixed_order_voice_before_url_baseline"
+    },
+    {
+      "is_synthetic_benchmark": true,
+      "macro_f1": 0.733333,
+      "mean_eval_latency_ms": 0.0818,
+      "permutation_agreement_rate": 1.0,
+      "variant_name": "single_modality_speaker_only"
+    },
+    {
+      "is_synthetic_benchmark": true,
+      "macro_f1": 1.0,
+      "mean_eval_latency_ms": 0.0718,
+      "permutation_agreement_rate": 1.0,
+      "variant_name": "single_modality_antispoof_only"
+    },
+    {
+      "is_synthetic_benchmark": true,
+      "macro_f1": 1.0,
+      "mean_eval_latency_ms": 0.1156,
+      "permutation_agreement_rate": 1.0,
+      "variant_name": "single_modality_url_only"
+    },
+    {
+      "is_synthetic_benchmark": true,
+      "macro_f1": 1.0,
+      "mean_eval_latency_ms": 0.1632,
+      "permutation_agreement_rate": 1.0,
+      "variant_name": "ablation_without_speaker"
+    },
+    {
+      "is_synthetic_benchmark": true,
+      "macro_f1": 1.0,
+      "mean_eval_latency_ms": 0.1387,
+      "permutation_agreement_rate": 1.0,
+      "variant_name": "ablation_without_antispoof"
+    },
+    {
+      "is_synthetic_benchmark": true,
+      "macro_f1": 1.0,
+      "mean_eval_latency_ms": 0.2028,
+      "permutation_agreement_rate": 1.0,
+      "variant_name": "ablation_without_url"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+mobile/aegis_flutter/.flutter-plugins
+mobile/aegis_flutter/.flutter-plugins-dependencies
+mobile/aegis_flutter/ios/Pods/
+mobile/aegis_flutter/android/.gradle/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+mobile/aegis_flutter/android/key.properties
+
+# Model checkpoints & datasets (never commit raw private audio or huge weights)
+data/
+checkpoints/
+models/
+research/datasets/raw/
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+!tests/fixtures/**
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

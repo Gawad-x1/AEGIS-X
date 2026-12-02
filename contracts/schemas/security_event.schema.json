@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aegis-x.local/contracts/schemas/security_event.schema.json",
+  "title": "SecurityEvent",
+  "description": "Versioned cross-modal security event schema for AEGIS-X (v1.0.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "schema_version",
+    "event_type",
+    "source_module",
+    "event_time_utc",
+    "ingest_time_utc",
+    "confidence",
+    "risk_score",
+    "model_version",
+    "status",
+    "quality_status",
+    "evidence_reference",
+    "privacy_classification"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "SPEAKER_VERIFICATION",
+        "AUDIO_ANTI_SPOOF",
+        "CHALLENGE_LIVENESS",
+        "AUDIO_QUALITY",
+        "URL_INSPECTION",
+        "PLATFORM_SECURITY",
+        "USER_STEP_UP",
+        "SYSTEM_DIAGNOSTIC"
+      ]
+    },
+    "source_module": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "event_time_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ingest_time_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confidence": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "risk_score": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "MATCH",
+        "NON_MATCH",
+        "UNCERTAIN",
+        "INSUFFICIENT_AUDIO",
+        "MODEL_UNAVAILABLE",
+        "GENUINE",
+        "SPOOF_SUSPECTED",
+        "PASSED",
+        "FAILED",
+        "EXPIRED",
+        "BENIGN",
+        "SUSPICIOUS",
+        "MALICIOUS",
+        "BLOCKED",
+        "UNKNOWN",
+        "AVAILABLE",
+        "LIMITED",
+        "UNAVAILABLE"
+      ]
+    },
+    "quality_status": {
+      "type": "string",
+      "enum": [
+        "OK",
+        "LOW_SNR",
+        "CLIPPING",
+        "TOO_SHORT",
+        "SILENCE",
+        "UNSUPPORTED_FORMAT",
+        "DEGRADED",
+        "NOT_APPLICABLE",
+        "UNKNOWN"
+      ]
+    },
+    "evidence_reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "privacy_classification": {
+      "type": "string",
+      "enum": [
+        "PUBLIC",
+        "INTERNAL_METADATA",
+        "PSEUDONYMIZED_RISK",
+        "SENSITIVE_REDACTED"
+      ]
+    },
+    "correlation_id": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "attributes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean", "null", "array"]
+      }
+    }
+  }
+}
