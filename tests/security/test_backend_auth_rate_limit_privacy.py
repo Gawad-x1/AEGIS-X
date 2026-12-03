@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import secrets
 
 import pytest
 
@@ -17,7 +18,7 @@ def test_backend_rejects_unauthenticated_expired_and_unauthorized_requests() -> 
     settings = BackendSettings(
         environment="test",
         database_url="sqlite:///:memory:",
-        auth_signing_secret="test-signing-secret-must-be-32-chars",
+        auth_signing_secret=secrets.token_hex(32),
         rate_limit_max_requests=2,
         rate_limit_window_seconds=60.0,
     )
@@ -81,7 +82,7 @@ def test_log_redaction_and_privacy_rejection_on_events_api() -> None:
     settings = BackendSettings(
         environment="test",
         database_url="sqlite:///:memory:",
-        auth_signing_secret="test-signing-secret-must-be-32-chars",
+        auth_signing_secret=secrets.token_hex(32),
     )
     app = create_app(settings=settings)
     client = AsgiClient(app)

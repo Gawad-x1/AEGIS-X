@@ -6,6 +6,7 @@ import base64
 from datetime import datetime, timedelta, timezone
 import io
 from pathlib import Path
+import secrets
 import wave
 
 import numpy as np
@@ -51,7 +52,7 @@ def _make_settings() -> BackendSettings:
     return BackendSettings(
         environment="test",
         database_url="sqlite:///:memory:",
-        auth_signing_secret="test-signing-secret-must-be-32-chars",
+        auth_signing_secret=secrets.token_hex(32),
     )
 
 

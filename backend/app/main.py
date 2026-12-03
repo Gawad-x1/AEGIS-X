@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,17 +10,26 @@ from fastapi.responses import JSONResponse
 
 from backend.app.api.v1.router import router as v1_router
 from backend.app.core.config import BackendSettings, get_settings
+from backend.app.security.redaction import redact_sensitive_text
 from backend.app.services.container import ServiceContainer
-
-_SECRET_PATTERN = re.compile(r"(Bearer\s+[A-Za-z0-9\-_\.]+)", re.IGNORECASE)
 
 
 class _RedactingLogFilter(logging.Filter):
-    """Ensure bearer tokens and raw audio payloads are redacted in server logs."""
+    """Ensure bearer tokens, secret parameters, and private keys are redacted in logs."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.msg, str):
-            record.msg = _SECRET_PATTERN.sub("Bearer [REDACTED]", record.msg)
+            record.msg = redact_sensitive_text(record.msg)
+        if isinstance(record.args, tuple) and record.args:
+            record.args = tuple(
+                redact_sensitive_text(arg) if isinstance(arg, str) else arg
+                for arg in record.args
+            )
+        elif isinstance(record.args, dict) and record.args:
+            record.args = {
+                k: redact_sensitive_text(v) if isinstance(v, str) else v
+                for k, v in record.args.items()
+            }
         return True
 
 

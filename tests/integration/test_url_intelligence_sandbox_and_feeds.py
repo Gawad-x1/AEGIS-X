@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import secrets
+
 import httpx
 import pytest
 
@@ -100,7 +102,7 @@ def test_production_mode_enforces_tls_and_disables_dev_session_endpoint() -> Non
     prod_settings = BackendSettings(
         environment="production",
         database_url="sqlite:///:memory:",
-        auth_signing_secret="production-grade-secret-at-least-32-chars",
+        auth_signing_secret=secrets.token_hex(32),
         require_tls_in_production=True,
         allow_dev_session_token=True,  # even if misconfigured, production rejects /v1/auth/session
     )

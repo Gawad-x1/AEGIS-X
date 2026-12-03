@@ -6,6 +6,7 @@ import base64
 from datetime import datetime, timedelta, timezone
 import io
 from pathlib import Path
+import secrets
 import wave
 
 import numpy as np
@@ -72,7 +73,7 @@ def _real_settings(tmp_path: Path) -> BackendSettings:
         aasist_checkpoint_path=str(AASIST_CKPT),
         aasist_expected_sha256=VERIFIED_AASIST_SHA256,
         whisper_model_dir=str(WHISPER_DIR),
-        auth_signing_secret="e2e-test-signing-secret-must-be-at-least-32-chars",
+        auth_signing_secret=secrets.token_hex(32),
         allow_dev_session_token=True,
     )
 
@@ -330,7 +331,7 @@ def test_full_voice_workflow_all_eight_scenarios(tmp_path: Path) -> None:
         settings=BackendSettings(
             environment="test",
             database_url="sqlite:///:memory:",
-            auth_signing_secret="missing-model-test-secret-at-least-32-chars",
+            auth_signing_secret=secrets.token_hex(32),
         )
     )
     missing_client = AsgiClient(missing_app)

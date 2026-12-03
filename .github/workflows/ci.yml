@@ -24,6 +24,8 @@ jobs:
           ruff format --check ai_engine backend tests
       - name: Static type check (mypy)
         run: mypy ai_engine backend
+      - name: Run secret scanner
+        run: python scripts/scan_secrets.py --strict
       - name: Run Python test suite
         run: pytest --cov=ai_engine --cov=backend --cov-report=term-missing
 

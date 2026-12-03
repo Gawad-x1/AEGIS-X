@@ -215,6 +215,28 @@ class MethodChannelNativeBridge implements NativePlatformBridge {
         });
   }
 
+  static final RegExp _bearerLogPattern = RegExp(
+    r'\bBearer\s+[A-Za-z0-9._\-=+/]+',
+    caseSensitive: false,
+  );
+  static final RegExp _kvSecretLogPattern = RegExp(
+    r'\b(api[_-]?key|secret|password|passwd|passcode|access_token|refresh_token|signing_secret)\s*([:=])\s*([^\s,;]+)',
+    caseSensitive: false,
+  );
+  static final RegExp _urlCredPattern = RegExp(r'(https?://[^:\s/@]+:)([^@\s/]+)(@)');
+  static final RegExp _pemBlockPattern = RegExp(
+    r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----',
+  );
+
+  /// Redacts credential, bearer, private key, and URL password fragments from diagnostics.
+  static String redactDiagnosticMessage(String text) {
+    return text
+        .replaceAll(_pemBlockPattern, '[REDACTED_PRIVATE_KEY]')
+        .replaceAll(_bearerLogPattern, 'Bearer [REDACTED]')
+        .replaceAllMapped(_urlCredPattern, (Match m) => '${m[1]}[REDACTED]${m[3]}')
+        .replaceAllMapped(_kvSecretLogPattern, (Match m) => '${m[1]}${m[2]}[REDACTED]');
+  }
+
   @override
   void logDiagnostic(
     String tag,
@@ -223,8 +245,8 @@ class MethodChannelNativeBridge implements NativePlatformBridge {
     Object? error,
     StackTrace? stackTrace,
   }) {
-    final StringBuffer sb = StringBuffer(message);
-    if (error != null) sb.write(' | error=$error');
+    final StringBuffer sb = StringBuffer(redactDiagnosticMessage(message));
+    if (error != null) sb.write(' | error=${redactDiagnosticMessage(error.toString())}');
     if (stackTrace != null) sb.write('\n$stackTrace');
     final String fullMessage = sb.toString();
     // Single log sink: send to native platform logger first; only fall back to

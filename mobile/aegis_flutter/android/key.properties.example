@@ -1,0 +1,7 @@
+# Android Release Keystore Configuration Template
+# Copy to `key.properties` locally; never commit real keystores or passwords.
+
+storePassword=<REPLACE_WITH_KEYSTORE_PASSWORD>
+keyPassword=<REPLACE_WITH_KEY_PASSWORD>
+keyAlias=<REPLACE_WITH_KEY_ALIAS>
+storeFile=<REPLACE_WITH_KEYSTORE_PATH_E_G_aegis-release.jks>

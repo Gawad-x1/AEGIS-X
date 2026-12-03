@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import secrets
 
 from fastapi import HTTPException
 import jwt
@@ -25,7 +26,7 @@ def test_jwt_tampering_alg_none_and_wrong_issuer_rejected() -> None:
     settings = BackendSettings(
         environment="test",
         database_url="sqlite:///:memory:",
-        auth_signing_secret="audit-secret-key-at-least-32-chars",
+        auth_signing_secret=secrets.token_hex(32),
     )
     app = create_app(settings=settings)
     client = AsgiClient(app)
@@ -46,7 +47,7 @@ def test_jwt_tampering_alg_none_and_wrong_issuer_rejected() -> None:
     # Wrong signing secret must fail
     forged = jwt.encode(
         {"sub": "attacker", "device_id": "d1", "scopes": ["fusion:read"], "iss": "aegis-x"},
-        key="wrong-secret-key-at-least-32-chars",
+        key=secrets.token_hex(32),
         algorithm="HS256",
     )
     with pytest.raises(HTTPException) as exc_info:

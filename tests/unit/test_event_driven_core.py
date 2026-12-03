@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import secrets
 
 from ai_engine.fusion.alerts import AlertManager, AlertSeverity
 from ai_engine.fusion.engine import BaselineFusionEngine
@@ -298,7 +299,7 @@ def test_backend_service_container_and_api_publish_via_event_bus() -> None:
     settings = BackendSettings(
         environment="test",
         database_url="sqlite:///:memory:",
-        auth_signing_secret="test-signing-secret-must-be-32-chars",
+        auth_signing_secret=secrets.token_hex(32),
     )
     app = create_app(settings=settings)
     client = AsgiClient(app)
