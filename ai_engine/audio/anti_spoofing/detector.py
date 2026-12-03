@@ -257,7 +257,35 @@ class BaseAntiSpoofDetector:
         framed = self._spoof_pre.prepare_tensor(canon)
         with torch.inference_mode():
             logits = self._model(framed.waveform.to(self._device))
+            logits_np = logits.squeeze(0).detach().cpu().numpy()
+            if (
+                logits_np.ndim != 1
+                or logits_np.size < 2
+                or not bool(np.all(np.isfinite(logits_np)))
+            ):
+                warnings.append("INVALID_MODEL_OUTPUT")
+                return AntiSpoofResult(
+                    status=EventStatus.UNCERTAIN,
+                    spoof_score=None,
+                    model_version=self._provenance.model_version,
+                    supported_categories=self._provenance.supported_categories,
+                    quality_warnings=tuple(warnings),
+                    explanation="Anti-spoofing model emitted non-finite or malformed logits; returning UNCERTAIN.",
+                    calibrated_confidence=None,
+                )
             probs = F.softmax(logits, dim=-1).squeeze(0).detach().cpu().numpy()
+
+        if not bool(np.all(np.isfinite(probs))) or probs.size < 2:
+            warnings.append("INVALID_MODEL_OUTPUT")
+            return AntiSpoofResult(
+                status=EventStatus.UNCERTAIN,
+                spoof_score=None,
+                model_version=self._provenance.model_version,
+                supported_categories=self._provenance.supported_categories,
+                quality_warnings=tuple(warnings),
+                explanation="Anti-spoofing probabilities were non-finite; returning UNCERTAIN.",
+                calibrated_confidence=None,
+            )
 
         # Index 0 = bonafide, Index 1 = spoof
         spoof_score = float(np.clip(probs[1], 0.0, 1.0))
@@ -266,6 +294,10 @@ class BaseAntiSpoofDetector:
 
         if quality_report.quality_status != QualityStatus.OK:
             warnings.append(f"QUALITY_DEGRADED:{quality_report.quality_status.value}")
+            margin = min(0.40, margin + 0.05)
+
+        quality_factor = 1.0 if quality_report.quality_status == QualityStatus.OK else 0.75
+        cal_conf = round(float(max(spoof_score, 1.0 - spoof_score)) * quality_factor, 6)
 
         if spoof_score >= thr + margin:
             status = EventStatus.SPOOF_SUSPECTED
@@ -289,6 +321,7 @@ class BaseAntiSpoofDetector:
             supported_categories=self._provenance.supported_categories,
             quality_warnings=tuple(warnings),
             explanation=note,
+            calibrated_confidence=cal_conf,
         )
 
     def to_security_event(
@@ -311,10 +344,17 @@ class BaseAntiSpoofDetector:
                 if result.status == EventStatus.MODEL_UNAVAILABLE
                 else QualityStatus.DEGRADED
             )
+        elif result.spoof_score is None:
+            risk_score = 0.5
+            confidence = None
+            quality_status = (
+                QualityStatus.DEGRADED if result.quality_warnings else QualityStatus.OK
+            )
         else:
-            assert result.spoof_score is not None
             risk_score = round(result.spoof_score, 6)
-            confidence = round(max(result.spoof_score, 1.0 - result.spoof_score), 6)
+            confidence = result.calibrated_confidence or round(
+                max(result.spoof_score, 1.0 - result.spoof_score), 6
+            )
             quality_status = (
                 QualityStatus.DEGRADED if result.quality_warnings else QualityStatus.OK
             )

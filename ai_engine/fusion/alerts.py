@@ -4,8 +4,45 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
+from enum import StrEnum
 
-from ai_engine.fusion.schemas import AlertState, FusionDecision, RiskLevel
+from ai_engine.fusion.schemas import (
+    AlertState,
+    EventStatus,
+    FusionDecision,
+    RecommendedAction,
+    RiskLevel,
+    SecurityEvent,
+)
+
+
+class AlertSeverity(StrEnum):
+    INFORMATIONAL = "INFORMATIONAL"
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+
+    @classmethod
+    def from_risk_level(cls, level: RiskLevel) -> "AlertSeverity":
+        mapping = {
+            RiskLevel.INSUFFICIENT_EVIDENCE: cls.INFORMATIONAL,
+            RiskLevel.LOW: cls.LOW,
+            RiskLevel.MEDIUM: cls.MEDIUM,
+            RiskLevel.HIGH: cls.HIGH,
+            RiskLevel.CRITICAL: cls.CRITICAL,
+        }
+        return mapping.get(level, cls.INFORMATIONAL)
+
+    @classmethod
+    def from_event(cls, event: SecurityEvent) -> "AlertSeverity":
+        if event.status in {EventStatus.BLOCKED, EventStatus.MALICIOUS, EventStatus.SPOOF_SUSPECTED}:
+            return cls.CRITICAL if (event.risk_score or 0.0) >= 0.85 else cls.HIGH
+        if event.status in {EventStatus.NON_MATCH, EventStatus.SUSPICIOUS, EventStatus.FAILED}:
+            return cls.HIGH if (event.risk_score or 0.0) >= 0.65 else cls.MEDIUM
+        if event.status in {EventStatus.UNKNOWN, EventStatus.UNCERTAIN, EventStatus.MODEL_UNAVAILABLE}:
+            return cls.MEDIUM if (event.risk_score or 0.0) >= 0.35 else cls.INFORMATIONAL
+        return cls.LOW
 
 _SEVERITY_RANK: dict[RiskLevel, int] = {
     RiskLevel.INSUFFICIENT_EVIDENCE: 0,
@@ -28,6 +65,7 @@ class AlertRecord:
     last_updated_utc: datetime
     last_notified_utc: datetime | None
     suppressed_count: int = 0
+    source_tag: str | None = None
 
 
 @dataclass(frozen=True)
@@ -61,6 +99,7 @@ class AlertManager:
         decision: FusionDecision,
         *,
         now_utc: datetime | None = None,
+        _source_tag: str | None = None,
     ) -> AlertTransition:
         """Evaluate a FusionDecision and transition alert state deterministically."""
         now = (now_utc or decision.evaluated_at_utc).astimezone(timezone.utc)
@@ -84,12 +123,20 @@ class AlertManager:
                     first_triggered_utc=now,
                     last_updated_utc=now,
                     last_notified_utc=None,
+                    source_tag=_source_tag,
                 )
                 self._alerts[alert_key] = record
                 return AlertTransition(
                     record=record,
                     should_notify_user=False,
                     reason="Risk below alert threshold; no user notification required.",
+                )
+
+            if _source_tag is not None and existing.source_tag != _source_tag:
+                return AlertTransition(
+                    record=existing,
+                    should_notify_user=False,
+                    reason="Lower-severity peer signal ignored; active alert retained.",
                 )
 
             expired = replace(
@@ -116,6 +163,7 @@ class AlertManager:
                 first_triggered_utc=now,
                 last_updated_utc=now,
                 last_notified_utc=now,
+                source_tag=_source_tag,
             )
             self._alerts[alert_key] = record
             return AlertTransition(
@@ -250,3 +298,46 @@ class AlertManager:
 
     def get_alert(self, correlation_id: str | None = None) -> AlertRecord | None:
         return self._alerts.get(correlation_id or "__global__")
+
+    def process_event(
+        self,
+        event: SecurityEvent,
+        *,
+        now_utc: datetime | None = None,
+    ) -> AlertTransition:
+        """Immediate single-event alert evaluation without waiting for multimodal fusion."""
+        sev = AlertSeverity.from_event(event)
+        risk_lvl = {
+            AlertSeverity.INFORMATIONAL: RiskLevel.INSUFFICIENT_EVIDENCE,
+            AlertSeverity.LOW: RiskLevel.LOW,
+            AlertSeverity.MEDIUM: RiskLevel.MEDIUM,
+            AlertSeverity.HIGH: RiskLevel.HIGH,
+            AlertSeverity.CRITICAL: RiskLevel.CRITICAL,
+        }[sev]
+        now = (now_utc or event.ingest_time_utc).astimezone(timezone.utc)
+        synthetic_decision = FusionDecision(
+            decision_id=f"imm-{event.event_id[:16]}",
+            correlation_id=event.correlation_id or f"ev:{event.event_type.value}:{event.source_module}",
+            evaluated_at_utc=now,
+            window_start_utc=now,
+            window_end_utc=now,
+            risk_level=risk_lvl,
+            aggregated_risk_score=event.risk_score,
+            calibration_version="1.0.0",
+            threshold_source="immediate-event-policy",
+            model_disclaimer="Immediate per-event alert prior to cross-modal correlation.",
+            recommended_action=(
+                RecommendedAction.WARN_USER
+                if risk_lvl in {RiskLevel.MEDIUM, RiskLevel.HIGH, RiskLevel.CRITICAL}
+                else RecommendedAction.NONE
+            ),
+            contributions=(),
+            uncertainties=(),
+            explanation_summary=f"Immediate {sev.value} alert from {event.source_module} ({event.status.value}).",
+            event_ids_used=(event.event_id,),
+        )
+        return self.process_decision(
+            synthetic_decision,
+            now_utc=now,
+            _source_tag=f"{event.event_type.value}:{event.source_module}",
+        )

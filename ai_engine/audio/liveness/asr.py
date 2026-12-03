@@ -23,6 +23,8 @@ class AsrTranscription:
     model_version: str
     limitations: tuple[str, ...]
     failure_reason: str | None = None
+    detected_language: str | None = None
+    timestamps: tuple[dict[str, object], ...] = ()
 
 
 @runtime_checkable
@@ -170,20 +172,24 @@ class WhisperTransformersAsrEngine:
                 failure_reason=self._load_error,
             )
 
-        lang_map = {"en": "english", "ar": "arabic"}
-        whisper_lang = lang_map.get(expected_language, expected_language)
+        lang_map = {"en": "english", "ar": "arabic", "ar-eg": "arabic"}
+        whisper_lang = None if expected_language == "auto" else lang_map.get(expected_language, expected_language)
         arr = np.asarray(waveform_mono_16khz, dtype=np.float32).reshape(-1)
         assert self._processor is not None and self._model is not None
 
         inputs = self._processor(arr, sampling_rate=16000, return_tensors="pt")
         input_features = inputs.input_features.to(self._device)
+        gen_kwargs: dict[str, object] = {
+            "task": "transcribe",
+            "return_dict_in_generate": True,
+            "output_scores": True,
+        }
+        if whisper_lang is not None:
+            gen_kwargs["language"] = whisper_lang
         with torch.inference_mode():
             outputs = self._model.generate(
                 input_features,
-                language=whisper_lang,
-                task="transcribe",
-                return_dict_in_generate=True,
-                output_scores=True,
+                **gen_kwargs,
             )
             text = self._processor.batch_decode(
                 outputs.sequences, skip_special_tokens=True
@@ -210,4 +216,5 @@ class WhisperTransformersAsrEngine:
                 "Arabic dialectal speech and background noise can increase transcription errors.",
             ),
             failure_reason=None,
+            detected_language="ar" if whisper_lang == "arabic" else ("en" if whisper_lang == "english" else "auto"),
         )

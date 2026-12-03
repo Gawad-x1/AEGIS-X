@@ -1,0 +1,209 @@
+{
+  "phase": "3.1",
+  "report_id": "phase3_1_physical_android_validation",
+  "generated_at_utc": "2026-12-03T19:10:00Z",
+  "device": {
+    "adb_serial": "RKCY5005A2T",
+    "manufacturer": "samsung",
+    "model": "SM-A566B",
+    "android_release": "17",
+    "sdk_int": 37,
+    "primary_abi": "arm64-v8a",
+    "ram_total_mb": 7416,
+    "data_partition_total": "223G",
+    "data_partition_available": "99G"
+  },
+  "build_and_packaging": {
+    "package_id": "com.aegisx.aegis_flutter",
+    "min_sdk": 26,
+    "target_sdk": 36,
+    "universal_debug_apk_bytes": 370751406,
+    "arm64_split_debug_apk_bytes": 193243905,
+    "bundled_assets": {
+      "ecapa_tdnn_onnx_bytes": 83743255,
+      "aasist_onnx_bytes": 2180062,
+      "url_classifier_weights_json_bytes": 1392,
+      "url_domain_blocklist_json_bytes": 66615,
+      "blocklist_domains_count": 2001,
+      "whisper_local_onnx": false
+    },
+    "native_libs_arm64": [
+      "libflutter.so",
+      "libonnxruntime.so",
+      "libonnxruntime4j_jni.so",
+      "libVkLayer_khronos_validation.so"
+    ]
+  },
+  "instrumented_tests": {
+    "suite": "connectedDebugAndroidTest",
+    "device_label": "SM-A566B - 17",
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "duration_seconds": 25.436,
+    "results": [
+      {
+        "class": "AegisAudioRecordE2EInstrumentedTest",
+        "method": "verifyLiveAudioRecordCapturePreprocessAndOnnxInference",
+        "status": "PASSED",
+        "time_s": 5.407,
+        "observed": {
+          "sample_rate_hz": 16000,
+          "samples": 32000,
+          "wav_bytes": 64044,
+          "rms": 0.017769967644516164,
+          "ecapa_status": "ENROLLED",
+          "ecapa_available": true,
+          "aasist_status": "GENUINE",
+          "aasist_score": 0.04455376201290187,
+          "aasist_available": true
+        }
+      },
+      {
+        "class": "AegisOnnxEngineInstrumentedTest",
+        "method": "verifyEcapaAndAasistLoadRunAndMatchPythonParity",
+        "status": "PASSED",
+        "time_s": 1.698,
+        "observed": {
+          "fbank_max_abs_diff": 3.4332275e-5,
+          "ecapa_rich_192d_cos_sim": 0.9999943231320856,
+          "ecapa_rich_max_abs_diff": 7.05297e-4,
+          "aasist_logits": [-5.179713, 4.5122347],
+          "aasist_spoof_prob": 0.9999382248413092,
+          "aasist_prob_diff": 2.474670346419572e-8,
+          "ecapa_same_sim": 1.0,
+          "ecapa_diff_sim": 0.224204155200916
+        }
+      },
+      {
+        "class": "AegisOnnxEngineInstrumentedTest",
+        "method": "verifyMissingAndCorruptModelsReturnModelUnavailable",
+        "status": "PASSED",
+        "time_s": 0.214
+      },
+      {
+        "class": "AegisIntentAndVpnInstrumentedTest",
+        "method": "actionSendAndActionViewIntentsExtractUrlsSafely",
+        "status": "PASSED",
+        "time_s": 0.005
+      },
+      {
+        "class": "AegisIntentAndVpnInstrumentedTest",
+        "method": "packagedBlocklistAssetLoadsOnAndroidAndVpnPrepareRequiresUserConsent",
+        "status": "PASSED",
+        "time_s": 0.0
+      },
+      {
+        "class": "AegisPhase31DeviceValidationInstrumentedTest",
+        "method": "benchmarkRepeatedOnDeviceOnnxLatencyAndMemory",
+        "status": "PASSED",
+        "time_s": 9.506
+      },
+      {
+        "class": "AegisPhase31DeviceValidationInstrumentedTest",
+        "method": "verifyManifestAllowBackupDisabledAndKeyStoreLifecycle",
+        "status": "PASSED",
+        "time_s": 1.687
+      },
+      {
+        "class": "AegisPhase31DeviceValidationInstrumentedTest",
+        "method": "verifyIndependentModelFailureIsolationAndEdgeInputs",
+        "status": "PASSED",
+        "time_s": 3.43
+      },
+      {
+        "class": "AegisPhase31DeviceValidationInstrumentedTest",
+        "method": "verifyMicrophoneLeavesNoPersistedAudioFiles",
+        "status": "PASSED",
+        "time_s": 1.802
+      }
+    ]
+  },
+  "onnx_device_benchmark_n10": {
+    "ecapa_tdnn": {
+      "cold_load_and_infer_ms": 935.26,
+      "warm_min_ms": 155.12,
+      "warm_median_ms": 160.09,
+      "warm_p95_ms": 175.94,
+      "warm_max_ms": 175.94,
+      "warm_mean_ms": 162.91
+    },
+    "aasist": {
+      "cold_load_and_infer_ms": 745.38,
+      "warm_min_ms": 479.07,
+      "warm_median_ms": 487.9,
+      "warm_p95_ms": 559.03,
+      "warm_max_ms": 559.03,
+      "warm_mean_ms": 508.38
+    },
+    "sequential_dual_swap_ms": 904.59,
+    "memory_kb": {
+      "pss_before": 262481,
+      "pss_ecapa": 200713,
+      "pss_aasist": 273988,
+      "pss_after_release": 333329,
+      "native_before": 15226,
+      "native_ecapa": 99975,
+      "native_aasist": 22482,
+      "native_after_release": 15221,
+      "java_before": 7780,
+      "java_ecapa": 12116,
+      "java_aasist": 17820,
+      "java_after_release": 4492
+    }
+  },
+  "live_app_runtime": {
+    "ui_runtime_meminfo_kb": {
+      "total_pss": 521336,
+      "private_dirty": 390320,
+      "native_heap_pss": 63792,
+      "java_heap_pss": 12188,
+      "graphics_egl_gl_kb": 186912
+    },
+    "qa_intent_ar_url": {
+      "url": "https://phishing.test.aegisx.invalid/verify",
+      "locale": "ar",
+      "tab": 1,
+      "url_classifier_status": "MALICIOUS",
+      "url_risk_score": 0.99934,
+      "fusion_risk_level": "CRITICAL",
+      "fusion_action": "REQUIRE_STEP_UP_AUTH",
+      "whisper_status": "UNAVAILABLE"
+    },
+    "battery_and_thermal": {
+      "battery_level_start_pct": 95,
+      "battery_level_end_pct": 99,
+      "battery_temp_start_c": 29.6,
+      "battery_temp_end_c": 30.5,
+      "thermal_status": 0,
+      "ap_temp_c": 48.1,
+      "bat_temp_c": 31.3,
+      "skin_temp_c": 36.8
+    }
+  },
+  "security_findings_and_fixes": [
+    {
+      "id": "P31-SEC-01",
+      "severity": "MEDIUM",
+      "description": "AndroidManifest.xml omitted android:allowBackup=\"false\", leaving ALLOW_BACKUP enabled on installed APK.",
+      "fix_file": "mobile/aegis_flutter/android/app/src/main/AndroidManifest.xml",
+      "verified": true
+    },
+    {
+      "id": "P31-REL-01",
+      "severity": "LOW",
+      "description": "AegisPlatformPlugin KeyStore helpers required non-null Activity instead of activity ?: appContext.",
+      "fix_file": "mobile/aegis_flutter/android/app/src/main/kotlin/com/aegisx/aegis_flutter/AegisPlatformPlugin.kt",
+      "verified": true
+    }
+  ],
+  "manual_interactive_gaps": [
+    "Two-speaker physical human voice enrollment & impersonation verification",
+    "Live loudspeaker physical replay attack test via SM-A566B microphone",
+    "Interactive Android OS permission deny & permanently-denied Settings redirect tap flow",
+    "Interactive Arabic conversational voice input with backend Whisper challenge online"
+  ],
+  "verdict": "PARTIAL_DEVICE_VERIFIED"
+}

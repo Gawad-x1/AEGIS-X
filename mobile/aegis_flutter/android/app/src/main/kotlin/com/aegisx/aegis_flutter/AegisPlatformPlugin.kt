@@ -508,7 +508,7 @@ class AegisPlatformPlugin :
     }
 
     private fun storeWrappedKey(keyId: String, base64Key: String) {
-        val act = activity ?: return
+        val ctx = activity ?: appContext ?: return
         val masterKey = getOrCreateMasterKey(keystoreAliasPrefix + keyId)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, masterKey)
@@ -516,15 +516,15 @@ class AegisPlatformPlugin :
         val encrypted = cipher.doFinal(raw)
         val ivB64 = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
         val ctB64 = Base64.encodeToString(encrypted, Base64.NO_WRAP)
-        act.getSharedPreferences(keyPrefsName, Activity.MODE_PRIVATE)
+        ctx.getSharedPreferences(keyPrefsName, Context.MODE_PRIVATE)
             .edit()
             .putString(keyId, "$ivB64:$ctB64")
             .apply()
     }
 
     private fun readWrappedKey(keyId: String): String? {
-        val act = activity ?: return null
-        val stored = act.getSharedPreferences(keyPrefsName, Activity.MODE_PRIVATE)
+        val ctx = activity ?: appContext ?: return null
+        val stored = ctx.getSharedPreferences(keyPrefsName, Context.MODE_PRIVATE)
             .getString(keyId, null) ?: return null
         val parts = stored.split(":", limit = 2)
         if (parts.size != 2) return null
@@ -540,7 +540,8 @@ class AegisPlatformPlugin :
     }
 
     private fun deleteWrappedKey(keyId: String) {
-        activity?.getSharedPreferences(keyPrefsName, Activity.MODE_PRIVATE)
+        val ctx = activity ?: appContext
+        ctx?.getSharedPreferences(keyPrefsName, Context.MODE_PRIVATE)
             ?.edit()
             ?.remove(keyId)
             ?.apply()

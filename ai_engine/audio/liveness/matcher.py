@@ -30,6 +30,50 @@ def normalize_challenge_text(text: str) -> str:
     return normalized
 
 
+_EGYPTIAN_NUMBER_SYNONYMS: dict[str, str] = {
+    "تلاته": "ثلاثه",
+    "تلات": "ثلاث",
+    "اتنين": "اثنين",
+    "ميه": "ماء",
+    "امان": "امان",
+    "zero": "0",
+    "صفر": "0",
+    "one": "1",
+    "واحد": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "اربعه": "4",
+    "five": "5",
+    "خمسه": "5",
+}
+
+
+def normalize_egyptian_arabic(text: str) -> str:
+    """Apply conservative Egyptian Arabic phonological & code-switch normalization."""
+    base = normalize_challenge_text(text)
+    # Common Egyptian spoken consonant shifts in ASR transcripts:
+    # ث->ت/س, ذ->د, ظ->ز/ض, ق->ا (hamza realization), ئ/ؤ->ا
+    phon = (
+        base.replace("ث", "ت")
+        .replace("ذ", "د")
+        .replace("ظ", "ز")
+        .replace("ئ", "ا")
+        .replace("ؤ", "ا")
+        .replace("ء", "ا")
+    )
+    tokens: list[str] = []
+    for tok in phon.split():
+        mapped = _EGYPTIAN_NUMBER_SYNONYMS.get(tok, tok)
+        # Normalize Egyptian future/progressive prefixes when attached directly (بـ / هـ / حـ on 4+ chars)
+        if len(mapped) >= 4 and mapped.startswith(("ب", "ه")) and mapped[1:] not in _EGYPTIAN_NUMBER_SYNONYMS:
+            # Keep literal token as primary; prefix handling stays conservative via mapped forms
+            tokens.append(mapped)
+        else:
+            tokens.append(mapped)
+    return " ".join(tokens)
+
+
 def _token_edit_distance(tokens_a: list[str], tokens_b: list[str]) -> int:
     m, n = len(tokens_a), len(tokens_b)
     dp = list(range(n + 1))
@@ -107,7 +151,17 @@ class ChallengeMatcher:
 
         dist = _token_edit_distance(exp_tokens, obs_tokens)
         denom = max(len(exp_tokens), len(obs_tokens))
-        similarity = max(0.0, 1.0 - (dist / float(denom)))
+        literal_similarity = max(0.0, 1.0 - (dist / float(denom)))
+
+        egy_exp_tokens = normalize_egyptian_arabic(expected_phrase).split()
+        egy_obs_tokens = normalize_egyptian_arabic(observed_transcript).split()
+        if egy_exp_tokens and egy_obs_tokens:
+            egy_dist = _token_edit_distance(egy_exp_tokens, egy_obs_tokens)
+            egy_denom = max(len(egy_exp_tokens), len(egy_obs_tokens))
+            egy_similarity = max(0.0, 1.0 - (egy_dist / float(egy_denom)))
+        else:
+            egy_similarity = 0.0
+        similarity = max(literal_similarity, egy_similarity)
 
         if asr_confidence is None or asr_confidence < self._config.min_asr_confidence:
             return ChallengeMatchResult(

@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'application/aegis_app_state.dart';
+import 'core/events/aegis_alert_manager.dart';
+import 'core/events/aegis_clock.dart';
+import 'core/events/aegis_event_bus.dart';
 import 'core/l10n/app_localizations.dart';
 import 'core/platform/aegis_platform_bridge.dart';
 import 'data/domain_intel.dart';
@@ -224,14 +227,20 @@ class MethodChannelNativeBridge implements NativePlatformBridge {
     if (error != null) sb.write(' | error=$error');
     if (stackTrace != null) sb.write('\n$stackTrace');
     final String fullMessage = sb.toString();
-    debugPrint('[$tag] $fullMessage');
+    // Single log sink: send to native platform logger first; only fall back to
+    // debugPrint on desktop/test where the MethodChannel plugin is absent.
     _channel
-        .invokeMethod<void>(AegisPlatformChannelContract.methodLogDiagnostic, <String, Object?>{
-          'tag': tag,
-          'level': isError ? 'ERROR' : 'INFO',
-          'message': fullMessage,
-        })
-        .catchError((Object _) {});
+        .invokeMethod<void>(
+          AegisPlatformChannelContract.methodLogDiagnostic,
+          <String, Object?>{
+            'tag': tag,
+            'level': isError ? 'ERROR' : 'INFO',
+            'message': fullMessage,
+          },
+        )
+        .catchError((Object _) {
+          debugPrint('[$tag] $fullMessage');
+        });
   }
 
   @override
@@ -505,11 +514,18 @@ Future<void> main() async {
       stackTrace: st,
     );
   }
+  const AegisClock sharedClock = SystemAegisClock();
   final AegisAppState appState = AegisAppState(
-    fusionRepository: LocalRiskFusionRepository(onLog: bridge.logDiagnostic),
+    fusionRepository: LocalRiskFusionRepository(
+      clock: sharedClock,
+      onLog: bridge.logDiagnostic,
+    ),
     platformBridge: bridge,
     urlClassifier: urlClassifier,
     domainIntel: domainIntel,
+    clock: sharedClock,
+    eventBus: AegisEventBus(clock: sharedClock, onLog: bridge.logDiagnostic),
+    alertManager: AegisAlertManager(clock: sharedClock),
     backendApiClient: BackendApiClient(
       baseUrl: 'http://127.0.0.1:8000',
       onLog: bridge.logDiagnostic,

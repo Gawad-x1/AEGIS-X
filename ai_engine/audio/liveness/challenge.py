@@ -24,6 +24,12 @@ _ARABIC_WORDS: tuple[str, ...] = (
     "زيتون", "واحة", "رمال", "برق", "مطر", "ربيع", "صوت", "امان",
 )
 
+_EGYPTIAN_ARABIC_WORDS: tuple[str, ...] = (
+    "بيت", "شارع", "باب", "نور", "قمر", "بحر", "شمس", "مية",
+    "كوبري", "مكتب", "شنطة", "ساعة", "كتاب", "شباك", "قهوة", "مفتاح",
+    "ورقة", "كارت", "بريد", "رقم", "صوت", "امان", "طريق", "ربيع",
+)
+
 
 class ChallengeStatus(StrEnum):
     ACTIVE = "ACTIVE"
@@ -50,7 +56,7 @@ class ChallengeRecord:
     challenge_id: str
     session_id: str
     phrase: str
-    language: Literal["en", "ar"]
+    language: Literal["en", "ar", "ar-eg"]
     issued_at_utc: datetime
     expires_at_utc: datetime
     attempts_used: int
@@ -74,7 +80,7 @@ class ChallengeGenerator:
         self,
         session_id: str,
         *,
-        language: Literal["en", "ar"] = "en",
+        language: Literal["en", "ar", "ar-eg"] = "en",
         now_utc: datetime | None = None,
     ) -> ChallengeRecord:
         """Issue a fresh unpredictable challenge phrase not recently used in this session."""
@@ -82,7 +88,12 @@ class ChallengeGenerator:
             raise ValueError("session_id cannot be blank.")
 
         now = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
-        vocab = _ARABIC_WORDS if language == "ar" else _ENGLISH_WORDS
+        if language == "ar-eg":
+            vocab = _EGYPTIAN_ARABIC_WORDS
+        elif language == "ar":
+            vocab = _ARABIC_WORDS
+        else:
+            vocab = _ENGLISH_WORDS
         history = self._recent_phrases.setdefault(
             session_id, deque(maxlen=self._policy.anti_reuse_history_size)
         )

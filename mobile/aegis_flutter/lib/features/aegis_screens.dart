@@ -208,6 +208,7 @@ class VoiceSecurityScreen extends StatefulWidget {
 
 class _VoiceSecurityScreenState extends State<VoiceSecurityScreen> {
   StreamSubscription<MicStreamSample>? _micSub;
+  final TextEditingController _transcriptController = TextEditingController();
   bool _busy = false;
   bool _financialAction = true;
 
@@ -228,6 +229,7 @@ class _VoiceSecurityScreenState extends State<VoiceSecurityScreen> {
   @override
   void dispose() {
     _micSub?.cancel();
+    _transcriptController.dispose();
     super.dispose();
   }
 
@@ -414,6 +416,21 @@ class _VoiceSecurityScreenState extends State<VoiceSecurityScreen> {
                   Text(
                     '${s.audioQualityLabel}: ${s.qualityLabel(report.qualityStatus)}',
                   ),
+                  if (report.speakerState != null)
+                    Text(
+                      '${s.speakerStateLabel}: ${s.ltr(report.speakerState!)}',
+                    ),
+                  if (report.impersonationAssessment != null)
+                    Text(
+                      '${s.impersonationAssessmentLabel}: ${s.ltr(report.impersonationAssessment!)}',
+                    ),
+                  if (report.qualityDetails != null)
+                    Text(
+                      '${s.fmtNum(report.qualityDetails!.durationSeconds, fractionDigits: 2)}s | '
+                      'clip=${s.fmtNum(report.qualityDetails!.clippingRatio * 100, fractionDigits: 1)}% | '
+                      'silence=${s.fmtNum(report.qualityDetails!.silenceRatio * 100, fractionDigits: 1)}%'
+                      '${report.qualityDetails!.snrDb != null ? ' | SNR=${s.fmtNum(report.qualityDetails!.snrDb!, fractionDigits: 1)}dB' : ''}',
+                    ),
                   const SizedBox(height: 8),
                   Text(s.formatVoiceExplanation(report)),
                   if (report.stepUpRequired) ...<Widget>[
@@ -464,6 +481,53 @@ class _VoiceSecurityScreenState extends State<VoiceSecurityScreen> {
             ),
           ),
         ],
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  s.scamTranscriptTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _transcriptController,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    hintText: s.scamTranscriptHint,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: !_busy
+                      ? () async {
+                          final String txt = _transcriptController.text.trim();
+                          if (txt.isEmpty) return;
+                          setState(() => _busy = true);
+                          await widget.state.analyzeVoiceTranscriptIndicators(txt);
+                          if (mounted) setState(() => _busy = false);
+                        }
+                      : null,
+                  icon: const Icon(Icons.translate),
+                  label: Text(s.analyzeTranscriptAction),
+                ),
+                if (widget.state.lastScamLanguageSummary != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${s.statusLabel}: ${widget.state.lastScamLanguageSummary!.severity} '
+                    '(${s.fmtNum(widget.state.lastScamLanguageSummary!.riskScore, fractionDigits: 2)})',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Text(widget.state.lastScamLanguageSummary!.summary),
+                ],
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
         OutlinedButton(
           onPressed: () async {

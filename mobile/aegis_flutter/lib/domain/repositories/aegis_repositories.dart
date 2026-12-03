@@ -22,6 +22,46 @@ class VoiceProfileSummary {
   final bool encryptedAtRest;
 }
 
+class AudioQualitySummary {
+  const AudioQualitySummary({
+    required this.qualityStatus,
+    required this.durationSeconds,
+    required this.sampleRateHz,
+    required this.channelCount,
+    this.snrDb,
+    this.clippingRatio = 0.0,
+    this.silenceRatio = 0.0,
+    this.reasons = const <String>[],
+  });
+
+  final QualityStatus qualityStatus;
+  final double durationSeconds;
+  final int sampleRateHz;
+  final int channelCount;
+  final double? snrDb;
+  final double clippingRatio;
+  final double silenceRatio;
+  final List<String> reasons;
+}
+
+class ScamLanguageSummary {
+  const ScamLanguageSummary({
+    required this.severity,
+    required this.status,
+    required this.riskScore,
+    required this.categories,
+    required this.summary,
+    required this.disclaimer,
+  });
+
+  final String severity;
+  final EventStatus status;
+  final double riskScore;
+  final List<String> categories;
+  final String summary;
+  final String disclaimer;
+}
+
 class VoiceAnalysisReport {
   const VoiceAnalysisReport({
     required this.speakerStatus,
@@ -35,6 +75,10 @@ class VoiceAnalysisReport {
     required this.explanation,
     this.reasonCode = 'VOICE_BACKEND_VERIFIED',
     this.reasonParams = const <String, Object?>{},
+    this.speakerState,
+    this.qualityDetails,
+    this.scamIndicators,
+    this.impersonationAssessment,
   });
 
   final EventStatus speakerStatus;
@@ -48,6 +92,10 @@ class VoiceAnalysisReport {
   final String explanation;
   final String reasonCode;
   final Map<String, Object?> reasonParams;
+  final String? speakerState;
+  final AudioQualitySummary? qualityDetails;
+  final ScamLanguageSummary? scamIndicators;
+  final String? impersonationAssessment;
 }
 
 enum UrlRiskTier {

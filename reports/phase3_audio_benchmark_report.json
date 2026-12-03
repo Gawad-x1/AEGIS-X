@@ -1,0 +1,184 @@
+{
+  "generated_at_utc": "2026-12-03T18:34:50.741403Z",
+  "datasets_availability": {
+    "voxceleb1": {
+      "path": "C:\\datasets\\voxceleb1",
+      "license": "CC BY 4.0 (academic access)",
+      "available": false,
+      "metrics_status": "BLOCKED_DATASET_MISSING"
+    },
+    "asvspoof2019_la": {
+      "path": "C:\\datasets\\asvspoof2019_la",
+      "license": "ODC-By v1.0",
+      "available": false,
+      "metrics_status": "BLOCKED_DATASET_MISSING"
+    },
+    "real_mobile_5s_audio": {
+      "path": "C:\\Users\\Ahmad\\OneDrive\\المستندات\\AEGIS-X\\tests\\fixtures\\audio\\real",
+      "license": "Consented user test fixtures",
+      "available": false,
+      "metrics_status": "BLOCKED_FIXTURES_MISSING"
+    }
+  },
+  "onnx_host_benchmarks": {
+    "ecapa_tdnn_onnx": {
+      "status": "MEASURED_HOST_CPU",
+      "size_mb": 79.86,
+      "median_latency_ms": 137.911,
+      "p95_latency_ms": 141.319,
+      "rss_before_mb": 283.88,
+      "rss_after_mb": 469.86
+    },
+    "aasist_onnx": {
+      "status": "MEASURED_HOST_CPU",
+      "size_mb": 2.08,
+      "median_latency_ms": 198.633,
+      "p95_latency_ms": 214.435,
+      "rss_before_mb": 317.75,
+      "rss_after_mb": 565.7
+    },
+    "whisper_tiny_int8_reference": {
+      "source_repo": "onnx-community/whisper-tiny",
+      "license": "MIT",
+      "artifacts_bytes": {
+        "encoder_model_int8.onnx": 10124977,
+        "decoder_model_merged_int8.onnx": 30719241,
+        "config.json": 2243,
+        "tokenizer.json": 2480466
+      },
+      "total_onnx_int8_bytes": 40844218,
+      "total_onnx_int8_mb": 38.95,
+      "tokenizer_bytes": 2480466,
+      "decoder_input_count": 19,
+      "decoder_requires_kv_cache_branch": true,
+      "host_cpu_benchmark": {
+        "device": "Windows x86_64 CPU (NOT SM-A566B; SM-A566B USB not attached)",
+        "session_load_ms": 777.95,
+        "encoder_mean_ms": 148.4,
+        "decoder_20_steps_ms": 493.72,
+        "total_5s_audio_20tok_ms": 642.12,
+        "rss_before_mb": 80.13,
+        "rss_after_mb": 362.62
+      },
+      "sm_a566b_on_device_status": "BLOCKED_DEVICE_NOT_ATTACHED"
+    }
+  },
+  "synthetic_robustness_checks": [
+    {
+      "case": "clean_16k_mono_2s",
+      "synthetic_fixture": true,
+      "quality_status": "OK",
+      "duration_seconds": 2.0,
+      "snr_db": 113.62,
+      "clipping_ratio": 0.0,
+      "silence_ratio": 0.0
+    },
+    {
+      "case": "downsample_44k_stereo_2s",
+      "synthetic_fixture": true,
+      "quality_status": "OK",
+      "duration_seconds": 2.0,
+      "snr_db": 101.17,
+      "clipping_ratio": 0.0,
+      "silence_ratio": 0.0
+    },
+    {
+      "case": "upsample_8k_mono_2s",
+      "synthetic_fixture": true,
+      "quality_status": "OK",
+      "duration_seconds": 2.0,
+      "snr_db": 130.74,
+      "clipping_ratio": 0.0,
+      "silence_ratio": 0.0
+    },
+    {
+      "case": "noisy_snr_stress_2s",
+      "synthetic_fixture": true,
+      "quality_status": "LOW_SNR",
+      "duration_seconds": 2.0,
+      "snr_db": 2.07,
+      "clipping_ratio": 0.0,
+      "silence_ratio": 0.0
+    },
+    {
+      "case": "short_0.5s",
+      "synthetic_fixture": true,
+      "quality_status": "TOO_SHORT",
+      "duration_seconds": 0.5,
+      "snr_db": 113.62,
+      "clipping_ratio": 0.0,
+      "silence_ratio": 0.0
+    },
+    {
+      "case": "silent_2s",
+      "synthetic_fixture": true,
+      "quality_status": "SILENCE",
+      "duration_seconds": 2.0,
+      "snr_db": null,
+      "clipping_ratio": 0.0,
+      "silence_ratio": 1.0
+    }
+  ],
+  "synthetic_calibration_sanity": {
+    "is_real_corpus": false,
+    "validation_eer": 0.0,
+    "accept_threshold": 0.74,
+    "uncertain_low_threshold": 0.69
+  },
+  "arabic_scam_indicator_curated_suite": {
+    "is_real_corpus": false,
+    "tp": 3,
+    "tn": 2,
+    "fp": 0,
+    "fn": 0,
+    "cases": [
+      {
+        "case_id": "benign_bank_visit",
+        "expected_suspicious": false,
+        "predicted_severity": "NONE",
+        "risk_score": 0.0,
+        "categories": []
+      },
+      {
+        "case_id": "benign_otp_topic",
+        "expected_suspicious": false,
+        "predicted_severity": "NONE",
+        "risk_score": 0.0,
+        "categories": []
+      },
+      {
+        "case_id": "eg_otp_scam",
+        "expected_suspicious": true,
+        "predicted_severity": "HIGH_INDICATOR",
+        "risk_score": 0.85,
+        "categories": [
+          "URGENT_MONEY_TRANSFER",
+          "OTP_SOLICITATION",
+          "ACCOUNT_VERIFICATION_LURE",
+          "AUTHORITY_IMPERSONATION"
+        ]
+      },
+      {
+        "case_id": "eg_rat_instapay",
+        "expected_suspicious": true,
+        "predicted_severity": "HIGH_INDICATOR",
+        "risk_score": 0.7,
+        "categories": [
+          "URGENT_MONEY_TRANSFER",
+          "REMOTE_ACCESS_PRESSURE"
+        ]
+      },
+      {
+        "case_id": "mixed_password_lure",
+        "expected_suspicious": true,
+        "predicted_severity": "HIGH_INDICATOR",
+        "risk_score": 0.85,
+        "categories": [
+          "OTP_SOLICITATION",
+          "PASSWORD_PIN_REQUEST",
+          "ACCOUNT_VERIFICATION_LURE"
+        ]
+      }
+    ]
+  }
+}

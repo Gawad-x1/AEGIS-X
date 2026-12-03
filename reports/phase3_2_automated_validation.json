@@ -1,0 +1,164 @@
+{
+  "phase": "3.2",
+  "report_id": "phase3_2_automated_validation",
+  "generated_at_utc": "2026-12-03T19:40:00Z",
+  "verdict": "READY_FOR_MANUAL_VALIDATION",
+  "notes": [
+    "Automated validation completed without user interaction on both Windows host and physical Samsung SM-A566B (RKCY5005A2T).",
+    "READY_FOR_MANUAL_VALIDATION does NOT claim real-world two-speaker accuracy or physical loudspeaker replay immunity; VoxCeleb1/ASVspoof datasets are unmounted and live human tests A-H await user execution."
+  ],
+  "device": {
+    "adb_serial": "RKCY5005A2T",
+    "manufacturer": "samsung",
+    "model": "SM-A566B",
+    "android_release": "17",
+    "sdk_int": 37,
+    "abi": "arm64-v8a",
+    "installed_package": "com.aegisx.aegis_flutter",
+    "uninstalled_or_wiped": false,
+    "ram_total_mb": 7416,
+    "data_avail": "99G"
+  },
+  "sections": {
+    "host_automated_tests": [
+      {
+        "id": "HOST-N30-BENCH",
+        "name": "Host CPU ONNX N=30 warm benchmark (HOST_ONLY)",
+        "status": "PASS",
+        "scope": "HOST_ONLY",
+        "metrics_ref": "reports/phase3_2_test_metrics.json#host_benchmark_n30",
+        "summary": "ECAPA cold=12694.47ms warm med=91.581ms p95=95.472ms mean=92.001ms; AASIST cold=362.79ms warm med=186.606ms p95=195.894ms mean=187.354ms"
+      },
+      {
+        "id": "HOST-P32-PYTEST",
+        "name": "Phase 3.2 Python lifecycle, ONNX isolation, software replay, Arabic & fusion",
+        "status": "PASS",
+        "summary": "tests/integration/test_phase3_2_automated_audio_validation.py (3 passed in 20.65s)"
+      },
+      {
+        "id": "HOST-P32-FLUTTER",
+        "name": "Phase 3.2 Flutter enrollment restart persistence, mic error recovery, Arabic matrix & 6-perm fusion",
+        "status": "PASS",
+        "summary": "mobile/aegis_flutter/test/audio/phase3_2_automated_validation_test.dart (4 passed)"
+      }
+    ],
+    "android_physical_automated_tests": [
+      {
+        "id": "AND-INPLACE-INSTRUMENTED-13",
+        "name": "13 Android instrumented tests executed in-place on SM-A566B via am instrument",
+        "status": "PASS",
+        "summary": "OK (13 tests) in 62.561s without uninstalling com.aegisx.aegis_flutter or wiping app data"
+      },
+      {
+        "id": "AND-N30-ONNX-BENCH",
+        "name": "SM-A566B arm64-v8a CPU N=30 warm ONNX inference stability & memory",
+        "status": "PASS",
+        "metrics": {
+          "n_warm": 30,
+          "ecapa_cold_ms": 925.28,
+          "ecapa_warm_min_ms": 153.48,
+          "ecapa_warm_median_ms": 177.02,
+          "ecapa_warm_p95_ms": 247.67,
+          "ecapa_warm_max_ms": 258.18,
+          "ecapa_warm_mean_ms": 188.20,
+          "aasist_cold_ms": 755.11,
+          "aasist_warm_min_ms": 468.29,
+          "aasist_warm_median_ms": 529.72,
+          "aasist_warm_p95_ms": 740.79,
+          "aasist_warm_max_ms": 928.07,
+          "aasist_warm_mean_ms": 557.17,
+          "sequential_swap_ms": 1279.15,
+          "native_heap_kb": {
+            "before": 15308,
+            "ecapa_loaded": 100026,
+            "aasist_loaded": 22546,
+            "after_release": 15271
+          },
+          "pss_kb": {
+            "before": 162064,
+            "ecapa_loaded": 199128,
+            "aasist_loaded": 262030,
+            "after_release": 311214
+          },
+          "crashes": 0,
+          "anrs": 0
+        }
+      },
+      {
+        "id": "AND-TEST-NS-ENROLL-LIFECYCLE",
+        "name": "Test-namespace KeyStore enroll, engine restart restore, replacement & deletion",
+        "status": "PASS",
+        "summary": "aegis_p32_test_wrapped_keys verified without modifying user storage: verifyAA=1.0, verifyBA=0.6818, verifyBB=1.0, deletedVerified=true"
+      },
+      {
+        "id": "AND-AUDIORECORD-CANCEL-RECOVERY",
+        "name": "Real AudioRecord start/cancel/re-acquire & invalid params check on SM-A566B",
+        "status": "PASS",
+        "summary": "firstRead=1600, secondRead=1600, invalidMin=-2, leftovers=0"
+      },
+      {
+        "id": "AND-PERM-LIFECYCLE-ADB",
+        "name": "Automated ADB RECORD_AUDIO grant/revoke, KEYCODE_HOME, am kill & relaunch",
+        "status": "PASS",
+        "summary": "Clean restart from pid 10659 -> pid 10815 with 0 FATAL EXCEPTION/ANR; RECORD_AUDIO restored to granted=false; 0 audio files in app sandbox"
+      }
+    ],
+    "synthetic_audio_tests": [
+      {
+        "id": "SYN-ENROLL-MATRIX",
+        "name": "Synthetic enrollment edge cases (consent, empty, short, silence, clipped, corrupt, stereo 48k, replace, delete)",
+        "status": "PASS",
+        "summary": "Verified across Python EncryptedTemplateStore/VoiceEnrollmentWorkflow and Flutter restorePersistedEnrollment()"
+      },
+      {
+        "id": "SYN-SW-REPLAY-HARNESS",
+        "name": "Controlled software waveform transforms on Host & SM-A566B (SYNTHETIC_SOFTWARE_WAVEFORM_TRANSFORM_NOT_PHYSICAL_REPLAY)",
+        "status": "PASS",
+        "summary": "Evaluated original, repeated, +120ms shift, 0.25x scale, 8k->16k resample, added noise, and PCM-8 roundtrip; does NOT prove acoustic physical replay defense"
+      },
+      {
+        "id": "SYN-ARABIC-SCAM-MATRIX",
+        "name": "10-case Egyptian Arabic, MSA, English, mixed scam vs benign conversation matrix",
+        "status": "PASS",
+        "summary": "0 false positives on benign mentions; 1 conservative rule false negative on multi-clause card phishing lure ('eg_bank_impersonation') documented honestly"
+      }
+    ],
+    "real_dataset_tests": [
+      {
+        "id": "DS-VOXCELEB1",
+        "name": "VoxCeleb1 real two-speaker evaluation (EER, FAR, FRR, ROC-AUC)",
+        "status": "BLOCKED",
+        "reason": "BLOCKED_DATASET_UNAVAILABLE (C:\\datasets\\voxceleb1 missing locally)"
+      },
+      {
+        "id": "DS-ASVSPOOF2019-LA",
+        "name": "ASVspoof 2019 LA / 2021 DF real physical replay & TTS evaluation",
+        "status": "BLOCKED",
+        "reason": "BLOCKED_DATASET_UNAVAILABLE (C:\\datasets\\asvspoof2019_la missing locally)"
+      },
+      {
+        "id": "DS-REAL-SPEECH-FIXTURES",
+        "name": "Real human Arabic/English microphone speech corpus",
+        "status": "BLOCKED",
+        "reason": "BLOCKED_DATASET_UNAVAILABLE (tests/fixtures/audio/real missing)"
+      }
+    ],
+    "manual_tests_not_yet_executed": [
+      { "id": "MANUAL-A", "name": "Real voice enrollment using user's own spoken voice", "status": "MANUAL_REQUIRED" },
+      { "id": "MANUAL-B", "name": "Close/reopen app and verify real KeyStore enrollment restoration in UI", "status": "MANUAL_REQUIRED" },
+      { "id": "MANUAL-C", "name": "Re-record own voice and verify matching similarity in UI", "status": "MANUAL_REQUIRED" },
+      { "id": "MANUAL-D", "name": "Second consenting human voice test for different-speaker behavior", "status": "MANUAL_REQUIRED" },
+      { "id": "MANUAL-E", "name": "External loudspeaker physical replay attack test", "status": "MANUAL_REQUIRED" },
+      { "id": "MANUAL-F", "name": "Interactive Android Settings / OS dialog microphone permission denial", "status": "MANUAL_REQUIRED" },
+      { "id": "MANUAL-G", "name": "Live Arabic & Egyptian Arabic spoken speech through mic", "status": "MANUAL_REQUIRED" },
+      { "id": "MANUAL-H", "name": "Real-world interruptions (incoming phone call, screen lock, app switch during mic capture)", "status": "MANUAL_REQUIRED" }
+    ]
+  },
+  "code_fixes_applied": [
+    {
+      "id": "P32-FIX-01",
+      "file": "mobile/aegis_flutter/lib/application/aegis_app_state.dart",
+      "description": "Added restorePersistedEnrollment() invoked in loadSavedPreferences() and refreshDiagnostics() so local_ecapa_template stored in AndroidKeyStore restores enrolledProfile state on app restart without holding plaintext template bytes in memory."
+    }
+  ]
+}

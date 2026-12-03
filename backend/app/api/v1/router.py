@@ -213,7 +213,7 @@ async def ingest_event(
     _enforce_rate_limit(container, principal)
 
     try:
-        res = container.fusion_engine.ingest(payload)
+        res = container.ingest_via_event_bus(payload)
     except EventIngestionError as exc:
         container.store.record_audit(
             subject_id=principal.subject_id,
@@ -529,7 +529,7 @@ async def verify_voice(
             container.aasist_detector.to_security_event(spoof_res, correlation_id=body.correlation_id),
             container.liveness_service.to_security_event(live_res, correlation_id=body.correlation_id),
         ):
-            container.fusion_engine.ingest(sec_ev)
+            container.ingest_via_event_bus(sec_ev)
             container.store.save_event_metadata(subject_id=principal.subject_id, event=sec_ev)
 
     container.store.record_audit(
@@ -574,7 +574,7 @@ async def inspect_url(
 
     if body.correlation_id:
         ev = container.url_inspector.to_security_event(result, correlation_id=body.correlation_id)
-        container.fusion_engine.ingest(ev)
+        container.ingest_via_event_bus(ev)
         container.store.save_event_metadata(subject_id=principal.subject_id, event=ev)
 
     container.store.record_audit(

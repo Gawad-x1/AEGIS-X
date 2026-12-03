@@ -2,8 +2,13 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../core/events/aegis_alert_manager.dart';
+import '../core/events/aegis_clock.dart';
+import '../core/events/aegis_event_bus.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/platform/aegis_platform_bridge.dart';
+import '../data/arabic_scam_analyzer.dart';
+import '../data/audio_quality_analyzer.dart';
 import '../data/domain_intel.dart';
 import '../data/repositories/backend_api_client.dart';
 import '../data/url_classifier.dart';
@@ -22,10 +27,22 @@ class AegisAppState {
     PureDartUrlClassifier? urlClassifier,
     LocalDomainIntelligence? domainIntel,
     this.redirectResolver,
+    AegisClock? clock,
+    AegisEventBus? eventBus,
+    AegisAlertManager? alertManager,
     this.locale = AegisLocale.en,
     this.useArabicIndicDigits = false,
   }) : _urlClassifier = urlClassifier ?? PureDartUrlClassifier(),
-       _domainIntel = domainIntel ?? LocalDomainIntelligence();
+       _domainIntel = domainIntel ?? LocalDomainIntelligence(),
+       clock = clock ?? const SystemAegisClock(),
+       eventBus =
+           eventBus ??
+           AegisEventBus(clock: clock ?? const SystemAegisClock()),
+       alertManager =
+           alertManager ??
+           AegisAlertManager(clock: clock ?? const SystemAegisClock()) {
+    _wireEventSubscribers();
+  }
 
   final RiskFusionRepository fusionRepository;
   final NativePlatformBridge platformBridge;
@@ -33,6 +50,51 @@ class AegisAppState {
   PureDartUrlClassifier _urlClassifier;
   LocalDomainIntelligence _domainIntel;
   final RedirectResolverFn? redirectResolver;
+  final AegisClock clock;
+  final AegisEventBus eventBus;
+  final AegisAlertManager alertManager;
+  final PureDartAudioQualityAnalyzer _audioQualityAnalyzer =
+      const PureDartAudioQualityAnalyzer();
+  final PureDartArabicScamAnalyzer _arabicScamAnalyzer =
+      const PureDartArabicScamAnalyzer();
+  ScamLanguageSummary? lastScamLanguageSummary;
+  int _eventSeq = 0;
+
+  String _nextEventId(String prefix, DateTime nowUtc) =>
+      '$prefix-${nowUtc.microsecondsSinceEpoch}-${_eventSeq++}';
+
+  void _wireEventSubscribers() {
+    eventBus.subscribe('fusion_correlator', (SecurityEvent event) async {
+      await fusionRepository.ingestEvent(event);
+    });
+    eventBus.subscribe('alert_manager', (SecurityEvent event) async {
+      alertManager.processEvent(event);
+    });
+  }
+
+  Future<EventPublishResult> _publishSecurityEvent(SecurityEvent event) async {
+    final EventPublishResult res = await eventBus.publish(event);
+    if (!res.accepted) {
+      _log(
+        'AEGIS_BUS',
+        'Event skipped id=${event.eventId} dup=${res.duplicate} reason=${res.duplicateReason ?? res.validationError}',
+        isError: res.validationError != null,
+      );
+    } else if (res.hadSubscriberFailure) {
+      _log(
+        'AEGIS_BUS',
+        'Subscriber error isolated id=${event.eventId} failures=${res.subscriberFailures.keys.join(",")}',
+        isError: true,
+      );
+    }
+    return res;
+  }
+
+  List<AegisAlertRecord> get activeAlerts =>
+      alertManager.listAlerts(activeOnly: true);
+
+  AegisAlertRecord? dismissAlert(String alertKey) =>
+      alertManager.dismiss(alertKey);
 
   void updateUrlClassifier(PureDartUrlClassifier classifier) {
     _urlClassifier = classifier;
@@ -157,6 +219,37 @@ class AegisAppState {
     if (prefs['useArabicIndicDigits'] is bool) {
       useArabicIndicDigits = prefs['useArabicIndicDigits']! as bool;
     }
+    await restorePersistedEnrollment();
+  }
+
+  /// Restores local on-device voice enrollment summary after app restart without retaining plaintext template bytes.
+  Future<bool> restorePersistedEnrollment() async {
+    if (enrolledProfile != null) return true;
+    try {
+      final String? wrappedB64 = await platformBridge.readSecretKey(
+        keyId: 'local_ecapa_template',
+      );
+      if (wrappedB64 != null && wrappedB64.isNotEmpty) {
+        enrolledProfile = VoiceProfileSummary(
+          profileId: 'local-onnx-template',
+          enrolledAtUtc: clock.nowUtc(),
+          sampleCount: 1,
+          modelVersion:
+              'speechbrain/spkrec-ecapa-voxceleb-onnx-op18-local-onnx-only',
+          encryptedAtRest: true,
+        );
+        _log('AEGIS_ONNX', 'Restored persisted local voice enrollment state.');
+        return true;
+      }
+    } catch (err) {
+      _log(
+        'AEGIS_ONNX',
+        'restorePersistedEnrollment failed cleanly',
+        isError: true,
+        error: err,
+      );
+    }
+    return false;
   }
 
   /// Explicit consent gate: enrollment cannot proceed without consent + mic permission (AX-705 / AX-707).
@@ -325,6 +418,11 @@ class AegisAppState {
             'AEGIS_ONNX',
             'stopRecordingAndEnroll success backend=${res.enrolledTemplateId} onDevice=${onDeviceEnroll.available}',
           );
+          await _publishVoiceEnrollmentEvent(
+            modelVersion: res.modelVersion,
+            sampleCount: res.utteranceCount,
+            localOnly: false,
+          );
           return enrolledProfile;
         }
       }
@@ -332,13 +430,18 @@ class AegisAppState {
       if (onDeviceEnroll.available) {
         enrolledProfile = VoiceProfileSummary(
           profileId: 'local-onnx-template',
-          enrolledAtUtc: DateTime.now().toUtc(),
+          enrolledAtUtc: clock.nowUtc(),
           sampleCount: 1,
           modelVersion: '${onDeviceEnroll.modelVersion}-local-onnx-only',
           encryptedAtRest: true,
         );
         _setVoiceStatus('ENROLL_LOCAL_OK');
         _log('AEGIS_ONNX', 'stopRecordingAndEnroll success local-onnx-only');
+        await _publishVoiceEnrollmentEvent(
+          modelVersion: enrolledProfile!.modelVersion,
+          sampleCount: 1,
+          localOnly: true,
+        );
         return enrolledProfile;
       }
 
@@ -457,13 +560,13 @@ class AegisAppState {
   Future<void> _ingestBackendVoiceReportAndFuse(
     VoiceAnalysisReport report,
   ) async {
-    final DateTime nowUtc = DateTime.now().toUtc();
+    final DateTime nowUtc = clock.nowUtc();
     final String corr = 'backend-voice-${nowUtc.millisecondsSinceEpoch}';
     _log('AEGIS_FUSION', 'ingesting backend voice report corr=$corr');
     try {
-      await fusionRepository.ingestEvent(
+      await _publishSecurityEvent(
         SecurityEvent(
-          eventId: 'backend-aasist-${nowUtc.microsecondsSinceEpoch}',
+          eventId: _nextEventId('backend-aasist', nowUtc),
           eventType: EventType.audioAntiSpoof,
           sourceModule: 'aasist_backend',
           eventTimeUtc: nowUtc,
@@ -485,9 +588,9 @@ class AegisAppState {
           : (report.speakerStatus == EventStatus.nonMatch
                 ? 0.85
                 : (report.speakerSimilarity != null ? 0.45 : null));
-      await fusionRepository.ingestEvent(
+      await _publishSecurityEvent(
         SecurityEvent(
-          eventId: 'backend-ecapa-${nowUtc.microsecondsSinceEpoch + 1}',
+          eventId: _nextEventId('backend-ecapa', nowUtc),
           eventType: EventType.speakerVerification,
           sourceModule: 'ecapa_backend',
           eventTimeUtc: nowUtc,
@@ -502,9 +605,9 @@ class AegisAppState {
           correlationId: corr,
         ),
       );
-      await fusionRepository.ingestEvent(
+      await _publishSecurityEvent(
         SecurityEvent(
-          eventId: 'backend-whisper-${nowUtc.microsecondsSinceEpoch + 2}',
+          eventId: _nextEventId('backend-whisper', nowUtc),
           eventType: EventType.challengeLiveness,
           sourceModule: 'whisper_backend',
           eventTimeUtc: nowUtc,
@@ -527,6 +630,9 @@ class AegisAppState {
       latestDecision = await fusionRepository.evaluateWindow(
         correlationId: corr,
       );
+      if (latestDecision != null) {
+        alertManager.processDecision(latestDecision!);
+      }
       _log(
         'AEGIS_FUSION',
         'backend voice fusion done riskLevel=${latestDecision?.riskLevel.wireValue} score=${latestDecision?.aggregatedRiskScore}',
@@ -547,6 +653,36 @@ class AegisAppState {
       localizedReason: strings.completeStepUpAction,
     );
     lastStepUpResponse = res;
+    final DateTime nowUtc = clock.nowUtc();
+    final bool unavailable =
+        res.status == StepUpAuthStatus.hardwareUnavailable;
+    final EventStatus evStatus = res.isApproved
+        ? EventStatus.passed
+        : (unavailable ? EventStatus.unavailable : EventStatus.failed);
+    final double? risk = unavailable ? null : (res.isApproved ? 0.05 : 0.70);
+    final double? conf = unavailable ? null : (res.isApproved ? 1.0 : 0.85);
+    await _publishSecurityEvent(
+      SecurityEvent(
+        eventId: _nextEventId('stepup', nowUtc),
+        eventType: EventType.userStepUp,
+        sourceModule: res.factorType.trim().isNotEmpty
+            ? res.factorType.trim().toLowerCase()
+            : 'os_biometric_prompt',
+        eventTimeUtc: nowUtc,
+        ingestTimeUtc: nowUtc,
+        confidence: conf,
+        riskScore: risk,
+        modelVersion: 'os-biometric-v1',
+        status: evStatus,
+        qualityStatus: QualityStatus.notApplicable,
+        evidenceReference: SecurityEvent.safeEvidenceRef(
+          'stepup:${res.status.wireValue}',
+        ),
+        privacyClassification: PrivacyClassification.pseudonymizedRisk,
+        correlationId: 'local-stepup-${nowUtc.millisecondsSinceEpoch}',
+      ),
+    );
+    timelineEvents = await fusionRepository.listRecentEvents();
     return res;
   }
 
@@ -566,6 +702,7 @@ class AegisAppState {
       await platformBridge.setScreenProtection(
         enabled: screenProtectionEnabled,
       );
+      await restorePersistedEnrollment();
       if (backendApiClient != null) {
         backendHealth = await backendApiClient!.fetchHealth();
       }
@@ -586,16 +723,65 @@ class AegisAppState {
     }
   }
 
+  Future<void> _publishVoiceEnrollmentEvent({
+    required String modelVersion,
+    required int sampleCount,
+    required bool localOnly,
+  }) async {
+    final DateTime nowUtc = clock.nowUtc();
+    await _publishSecurityEvent(
+      SecurityEvent(
+        eventId: _nextEventId('enroll', nowUtc),
+        eventType: EventType.userStepUp,
+        sourceModule: 'voice_enrollment',
+        eventTimeUtc: nowUtc,
+        ingestTimeUtc: nowUtc,
+        confidence: 1.0,
+        riskScore: 0.0,
+        modelVersion: modelVersion,
+        status: EventStatus.passed,
+        qualityStatus: QualityStatus.ok,
+        evidenceReference: localOnly
+            ? 'voice-enroll:local-keystore'
+            : 'voice-enroll:backend-vault',
+        privacyClassification: PrivacyClassification.internalMetadata,
+        correlationId: 'enroll-${nowUtc.millisecondsSinceEpoch}',
+        attributes: <String, Object?>{
+          'sub_event': 'VOICE_ENROLLMENT',
+          'modality_family': 'AUDIO',
+          'sample_count': sampleCount,
+          'local_only': localOnly,
+        },
+      ),
+    );
+    timelineEvents = await fusionRepository.listRecentEvents();
+  }
+
   /// Runs on-device model availability check (never fabricates fake scores; AX-706 / AX-708).
   Future<VoiceAnalysisReport> runVoiceCheck({
     required List<double> mono16kSamples,
     bool financialAction = false,
+    String? optionalTranscript,
+    bool emitQualityEvent = false,
   }) async {
     _log(
       'AEGIS_WHISPER',
       'runVoiceCheck offline check: Whisper Tiny ASR requires backend/cloud (no local whisper ONNX model asset packaged); liveness marked UNAVAILABLE and step-up enforced.',
     );
     try {
+      final PureDartAudioQualityResult qual =
+          _audioQualityAnalyzer.analyzeSync(mono16kSamples);
+      final AudioQualitySummary qualSummary = AudioQualitySummary(
+        qualityStatus: qual.qualityStatus,
+        durationSeconds: qual.durationSeconds,
+        sampleRateHz: qual.sampleRateHz,
+        channelCount: qual.channelCount,
+        snrDb: qual.snrDb,
+        clippingRatio: qual.clippingRatio,
+        silenceRatio: qual.silenceRatio,
+        reasons: qual.reasons,
+      );
+
       final NativeInferenceResponse ecapa = await platformBridge
           .runOnDeviceInference(
             modelId: 'ecapa_tdnn',
@@ -613,6 +799,49 @@ class AegisAppState {
       final EventStatus spoofStatus = aasist.available
           ? EventStatus.fromWire(aasist.status)
           : EventStatus.modelUnavailable;
+
+      final String speakerState;
+      if (!ecapa.available) {
+        speakerState = 'MODEL_UNAVAILABLE';
+      } else if (qual.qualityStatus != QualityStatus.ok &&
+          (qual.qualityStatus == QualityStatus.tooShort ||
+              qual.qualityStatus == QualityStatus.silence)) {
+        speakerState = 'INSUFFICIENT_AUDIO';
+      } else if (spkStatus == EventStatus.uncertain && enrolledProfile == null) {
+        speakerState = 'ENROLLMENT_REQUIRED';
+      } else if (spkStatus == EventStatus.match) {
+        speakerState = 'MATCH';
+      } else if (spkStatus == EventStatus.nonMatch) {
+        speakerState = 'NO_MATCH';
+      } else {
+        speakerState = spkStatus.wireValue;
+      }
+
+      ScamLanguageSummary? scamSummary;
+      if (optionalTranscript != null && optionalTranscript.trim().isNotEmpty) {
+        scamSummary = _arabicScamAnalyzer.analyze(optionalTranscript);
+        lastScamLanguageSummary = scamSummary;
+      }
+
+      final String assessment;
+      if (spoofStatus == EventStatus.spoofSuspected) {
+        assessment = 'POTENTIAL_SPOOFING';
+      } else if (spkStatus == EventStatus.nonMatch) {
+        assessment = spoofStatus == EventStatus.genuine
+            ? 'DIFFERENT_GENUINE_SPEAKER'
+            : 'SPEAKER_IDENTITY_MISMATCH';
+      } else if (scamSummary != null &&
+          scamSummary.status == EventStatus.suspicious) {
+        assessment = 'SUSPICIOUS_CONVERSATIONAL_LANGUAGE';
+      } else if (speakerState == 'ENROLLMENT_REQUIRED') {
+        assessment = 'MISSING_ENROLLMENT';
+      } else if (!ecapa.available || !aasist.available) {
+        assessment = 'MODEL_UNAVAILABLE';
+      } else if (qual.qualityStatus != QualityStatus.ok) {
+        assessment = 'LOW_QUALITY_AUDIO';
+      } else {
+        assessment = 'UNCERTAIN';
+      }
 
       final bool stepUpRequired =
           financialAction ||
@@ -632,9 +861,7 @@ class AegisAppState {
         spoofStatus: spoofStatus,
         spoofScore: aasist.score,
         livenessStatus: EventStatus.unavailable,
-        qualityStatus: mono16kSamples.length < 16000
-            ? QualityStatus.tooShort
-            : QualityStatus.ok,
+        qualityStatus: qual.qualityStatus,
         stepUpRequired: stepUpRequired,
         modelVersions: <String, String>{
           'ecapa_tdnn': ecapa.modelVersion,
@@ -643,18 +870,54 @@ class AegisAppState {
         },
         explanation: reasonCode,
         reasonCode: reasonCode,
+        speakerState: speakerState,
+        qualityDetails: qualSummary,
+        scamIndicators: scamSummary,
+        impersonationAssessment: assessment,
       );
 
-      final DateTime nowUtc = DateTime.now().toUtc();
+      final DateTime nowUtc = clock.nowUtc();
       final String corr = 'local-voice-${nowUtc.millisecondsSinceEpoch}';
       _log(
         'AEGIS_FUSION',
         'runVoiceCheck ingest start corr=$corr ecapaAvail=${ecapa.available} aasistAvail=${aasist.available}',
       );
 
-      await fusionRepository.ingestEvent(
+      if (emitQualityEvent) {
+        final bool qOk = qual.qualityStatus == QualityStatus.ok;
+        final bool qLimited = qual.qualityStatus == QualityStatus.degraded ||
+            qual.qualityStatus == QualityStatus.lowSnr ||
+            qual.qualityStatus == QualityStatus.clipping;
+        await _publishSecurityEvent(
+          SecurityEvent(
+            eventId: _nextEventId('local-qual', nowUtc),
+            eventType: EventType.audioQuality,
+            sourceModule: 'audio_quality_analyzer_dart',
+            eventTimeUtc: nowUtc,
+            ingestTimeUtc: nowUtc,
+            confidence: qOk ? 1.0 : (qLimited ? 0.85 : null),
+            riskScore: qOk ? 0.0 : (qLimited ? 0.35 : null),
+            modelVersion: 'dart-quality-v1',
+            status: qOk
+                ? EventStatus.available
+                : (qLimited ? EventStatus.limited : EventStatus.unavailable),
+            qualityStatus: qual.qualityStatus,
+            evidenceReference: 'quality:${qual.qualityStatus.wireValue}',
+            privacyClassification: PrivacyClassification.pseudonymizedRisk,
+            correlationId: corr,
+            attributes: <String, Object?>{
+              'duration_seconds': qual.durationSeconds,
+              'clipping_ratio': qual.clippingRatio,
+              'silence_ratio': qual.silenceRatio,
+              'snr_db': qual.snrDb,
+            },
+          ),
+        );
+      }
+
+      await _publishSecurityEvent(
         SecurityEvent(
-          eventId: 'local-aasist-${nowUtc.microsecondsSinceEpoch}',
+          eventId: _nextEventId('local-aasist', nowUtc),
           eventType: EventType.audioAntiSpoof,
           sourceModule: 'aasist_onnx_mobile',
           eventTimeUtc: nowUtc,
@@ -675,9 +938,9 @@ class AegisAppState {
           correlationId: corr,
         ),
       );
-      await fusionRepository.ingestEvent(
+      await _publishSecurityEvent(
         SecurityEvent(
-          eventId: 'local-liveness-${nowUtc.microsecondsSinceEpoch + 2}',
+          eventId: _nextEventId('local-liveness', nowUtc),
           eventType: EventType.challengeLiveness,
           sourceModule: 'local_asr_unavailable',
           eventTimeUtc: nowUtc,
@@ -697,9 +960,9 @@ class AegisAppState {
                 ? 0.10
                 : (spkStatus == EventStatus.nonMatch ? 0.85 : 0.45))
           : null;
-      await fusionRepository.ingestEvent(
+      await _publishSecurityEvent(
         SecurityEvent(
-          eventId: 'local-ecapa-${nowUtc.microsecondsSinceEpoch + 1}',
+          eventId: _nextEventId('local-ecapa', nowUtc),
           eventType: EventType.speakerVerification,
           sourceModule: 'ecapa_onnx_mobile',
           eventTimeUtc: nowUtc,
@@ -717,10 +980,21 @@ class AegisAppState {
         ),
       );
 
+      if (scamSummary != null) {
+        await _publishScamLanguageEvent(
+          scamSummary,
+          correlationId: corr,
+          nowUtc: nowUtc,
+        );
+      }
+
       timelineEvents = await fusionRepository.listRecentEvents();
       latestDecision = await fusionRepository.evaluateWindow(
         correlationId: corr,
       );
+      if (latestDecision != null) {
+        alertManager.processDecision(latestDecision!);
+      }
       _log(
         'AEGIS_FUSION',
         'runVoiceCheck fusion success riskLevel=${latestDecision?.riskLevel.wireValue} score=${latestDecision?.aggregatedRiskScore} action=${latestDecision?.recommendedAction.wireValue}',
@@ -742,6 +1016,79 @@ class AegisAppState {
     }
   }
 
+  /// Decodes user-selected PCM-16 WAV audio bytes in a background Isolate and runs full Phase 3 verification.
+  Future<VoiceAnalysisReport> analyzeSelectedWavBytes(
+    Uint8List wavBytes, {
+    bool financialAction = false,
+    String? optionalTranscript,
+  }) async {
+    final DecodedWavPcm16 decoded =
+        await PureDartAudioQualityAnalyzer.parseWavBytesInIsolate(wavBytes);
+    return runVoiceCheck(
+      mono16kSamples: decoded.mono16kSamples,
+      financialAction: financialAction,
+      optionalTranscript: optionalTranscript,
+      emitQualityEvent: true,
+    );
+  }
+
+  /// Evaluates optional English / MSA / Egyptian Arabic transcript indicators without retaining transcript text.
+  Future<ScamLanguageSummary> analyzeVoiceTranscriptIndicators(
+    String transcript, {
+    String? correlationId,
+  }) async {
+    final DateTime nowUtc = clock.nowUtc();
+    final String corr =
+        correlationId ?? 'scam-lang-${nowUtc.millisecondsSinceEpoch}';
+    final ScamLanguageSummary summary = _arabicScamAnalyzer.analyze(transcript);
+    lastScamLanguageSummary = summary;
+    await _publishScamLanguageEvent(
+      summary,
+      correlationId: corr,
+      nowUtc: nowUtc,
+    );
+    timelineEvents = await fusionRepository.listRecentEvents();
+    latestDecision = await fusionRepository.evaluateWindow(correlationId: corr);
+    if (latestDecision != null) {
+      alertManager.processDecision(latestDecision!);
+    }
+    return summary;
+  }
+
+  Future<void> _publishScamLanguageEvent(
+    ScamLanguageSummary summary, {
+    required String correlationId,
+    required DateTime nowUtc,
+  }) async {
+    await _publishSecurityEvent(
+      SecurityEvent(
+        eventId: _nextEventId('scam-lang', nowUtc),
+        eventType: EventType.systemDiagnostic,
+        sourceModule: 'arabic_scam_indicator_analyzer_dart',
+        eventTimeUtc: nowUtc,
+        ingestTimeUtc: nowUtc,
+        confidence: summary.categories.isEmpty
+            ? 1.0
+            : math.min(0.90, math.max(0.40, summary.riskScore + 0.2)),
+        riskScore: summary.riskScore,
+        modelVersion: 'arabic-scam-rules-v1',
+        status: summary.status,
+        qualityStatus: QualityStatus.notApplicable,
+        evidenceReference: SecurityEvent.safeEvidenceRef(
+          'scam-lang:${summary.severity}:${summary.categories.join("+")}',
+        ),
+        privacyClassification: PrivacyClassification.sensitiveRedacted,
+        correlationId: correlationId,
+        attributes: <String, Object?>{
+          'sub_event': 'SCAM_LANGUAGE_INDICATOR',
+          'severity': summary.severity,
+          'indicator_categories': summary.categories,
+          'indicator_count': summary.categories.length,
+        },
+      ),
+    );
+  }
+
   /// Offline-safe URL inspection reusing PureDartUrlClassifier + AegisUrlNormalizer + LocalDomainIntelligence + LocalRiskFusionRepository.
   Future<UrlInspectionReport> inspectUrlLocally(
     String rawUrl, {
@@ -754,7 +1101,7 @@ class AegisAppState {
       'inspectUrlLocally start source=${source.wireValue} domainOnly=$domainOnly cloudConsent=$cloudAnalysisConsent',
     );
     try {
-      final DateTime nowUtc = DateTime.now().toUtc();
+      final DateTime nowUtc = clock.nowUtc();
       final String candidate = source == UrlDetectionSource.androidActionSend
           ? AegisUrlNormalizer.extractUrlFromSharedText(rawUrl)
           : rawUrl.trim();
@@ -989,17 +1336,28 @@ class AegisAppState {
             rCode = 'URL_ALLOWLIST_VERIFIED';
             recAction = RecommendedAction.none;
           } else {
+            // Task 4: Calibrate offline UNKNOWN URLs to avoid HIGH-risk inflation
+            // solely from an uncalibrated pre-threshold logit (e.g., 0.668 on benign sites),
+            // while preserving caution signals if structural indicators are present.
             status = EventStatus.unknown;
             riskTier = UrlRiskTier.unknown;
-            score = pred.probability;
-            confidence = null;
+            final double margin = pred.threshold > 0
+                ? (pred.probability / pred.threshold).clamp(0.0, 0.99)
+                : pred.probability.clamp(0.0, 0.99);
+            if (allIndicators.isEmpty) {
+              score = double.parse((margin * 0.30).toStringAsFixed(6));
+              confidence = null;
+            } else {
+              score = double.parse((0.35 + margin * 0.19).toStringAsFixed(6));
+              confidence = 0.50;
+            }
             rCode = 'URL_ML_UNVERIFIED';
             recAction = RecommendedAction.warnUser;
           }
 
           _log(
             'AEGIS_URL',
-            'Layer 2 classifier model=${pred.modelVersion} prob=${pred.probability} thr=${pred.threshold} status=${status.wireValue} tier=${riskTier.wireValue} scope=${scope.wireValue}',
+            'Layer 2 classifier model=${pred.modelVersion} rawProb=${pred.probability} calibrated=$score thr=${pred.threshold} status=${status.wireValue} tier=${riskTier.wireValue} scope=${scope.wireValue}',
           );
 
           report = UrlInspectionReport(
@@ -1017,6 +1375,7 @@ class AegisAppState {
             reasonParams: <String, Object?>{
               'model': pred.modelVersion,
               'score': score,
+              'rawProbability': pred.probability,
               'threshold': pred.threshold,
               'scope': scope.wireValue,
               if (intelMatch.matchedDomain != null)
@@ -1105,9 +1464,10 @@ class AegisAppState {
       ),
     );
 
-    await fusionRepository.ingestEvent(
+    final String corr = 'local-url-${nowUtc.millisecondsSinceEpoch}';
+    await _publishSecurityEvent(
       SecurityEvent(
-        eventId: 'local-url-${nowUtc.microsecondsSinceEpoch}',
+        eventId: _nextEventId('local-url', nowUtc),
         eventType: EventType.urlInspection,
         sourceModule: report.detectionSource == UrlDetectionSource.localVpnDns ||
                 report.detectionSource == UrlDetectionSource.localVpnSni
@@ -1120,19 +1480,27 @@ class AegisAppState {
         modelVersion: modelVersion,
         status: report.status,
         qualityStatus: QualityStatus.notApplicable,
-        evidenceReference: displayTarget,
+        evidenceReference: SecurityEvent.safeEvidenceRef(displayTarget),
         privacyClassification: PrivacyClassification.pseudonymizedRisk,
-        correlationId: 'local-url-${nowUtc.millisecondsSinceEpoch}',
+        correlationId: corr,
         attributes: <String, Object?>{
           'analysis_scope': report.analysisScope.wireValue,
           'detection_source': report.detectionSource.wireValue,
           'risk_tier': report.riskTier.wireValue,
           'redirect_complete': report.redirectAnalysisComplete,
+          'indicator_count': report.indicators.length,
+          if (report.reasonParams.containsKey('rawProbability'))
+            'raw_probability': report.reasonParams['rawProbability'],
         },
       ),
     );
     timelineEvents = await fusionRepository.listRecentEvents();
-    latestDecision = await fusionRepository.evaluateWindow();
+    latestDecision = await fusionRepository.evaluateWindow(
+      correlationId: corr,
+    );
+    if (latestDecision != null) {
+      alertManager.processDecision(latestDecision!);
+    }
     _log(
       'AEGIS_FUSION',
       'inspectUrlLocally fusion updated riskLevel=${latestDecision?.riskLevel.wireValue} score=${latestDecision?.aggregatedRiskScore}',
@@ -1189,7 +1557,7 @@ class AegisAppState {
       'confirmPendingUrlAction decision=${decision.wireValue} status=${updated.status.wireValue} tier=${updated.riskTier.wireValue}',
     );
 
-    final DateTime nowUtc = DateTime.now().toUtc();
+    final DateTime nowUtc = clock.nowUtc();
     _recordProtectionEvent(
       UrlProtectionEvent(
         eventId: 'decision-${nowUtc.microsecondsSinceEpoch}',
@@ -1286,8 +1654,11 @@ class AegisAppState {
       await platformBridge.deleteSecretKey(keyId: 'aegis_voice_template_key');
       await platformBridge.deleteSecretKey(keyId: 'local_ecapa_template');
       await fusionRepository.clearLocalEvents();
+      eventBus.clear();
+      alertManager.clear();
       enrolledProfile = null;
       lastVoiceReport = null;
+      lastScamLanguageSummary = null;
       lastUrlReport = null;
       pendingConfirmationReport = null;
       lastDetectedThreatTarget = null;

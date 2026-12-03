@@ -48,6 +48,8 @@ _SENSITIVE_VALUE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"data:audio/", re.IGNORECASE),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"\b(otp|passcode|pin)\s*[:=]\s*\d{4,8}\b", re.IGNORECASE),
+    re.compile(r"\b(api_key|secret|password|access_token|refresh_token)\s*[:=]\s*\S+", re.IGNORECASE),
+    re.compile(r"\bBearer\s+[A-Za-z0-9._-]{20,}", re.IGNORECASE),
 )
 
 AttributeScalar = str | int | float | bool | None

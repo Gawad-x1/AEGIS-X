@@ -121,13 +121,21 @@ class BaselineFusionEngine:
         weights_by_id: dict[str, float] = {}
         weighted_sum = 0.0
         total_weight = 0.0
+        calibrated_scored: list[SecurityEvent] = []
+        extra_uncertainties: list[str] = []
 
         for event in selected_scored:
-            weight = self._calibration.modality_weights.get(event.event_type, 0.0)
-            weights_by_id[event.event_id] = weight
-            if event.risk_score is not None and weight > 0.0:
-                weighted_sum += event.risk_score * weight
+            effective_event, damped_note = self._calibrate_event_risk(event)
+            if damped_note is not None:
+                extra_uncertainties.append(damped_note)
+            calibrated_scored.append(effective_event)
+            weight = self._calibration.modality_weights.get(effective_event.event_type, 0.0)
+            weights_by_id[effective_event.event_id] = weight
+            if effective_event.risk_score is not None and weight > 0.0:
+                weighted_sum += effective_event.risk_score * weight
                 total_weight += weight
+
+        selected_scored = calibrated_scored
 
         if total_weight <= 0.0 or not selected_scored:
             explanation = self._explainer.build_explanation(
@@ -214,6 +222,9 @@ class BaselineFusionEngine:
         )
 
         used_ids = sorted(e.event_id for e in (selected_scored + unscored_events))
+        combined_uncertainties = tuple(
+            dict.fromkeys([*explanation.uncertainties, *extra_uncertainties])
+        )
         return FusionDecision(
             decision_id=self._build_decision_id(correlation_id, window_end, used_ids),
             schema_version=SCHEMA_VERSION,
@@ -228,9 +239,38 @@ class BaselineFusionEngine:
             model_disclaimer=BASELINE_MODEL_DISCLAIMER,
             recommended_action=explanation.recommended_action,
             contributions=explanation.contributions,
-            uncertainties=explanation.uncertainties,
+            uncertainties=combined_uncertainties,
             explanation_summary=explanation.explanation_summary,
             event_ids_used=used_ids,
+        )
+
+    @staticmethod
+    def _calibrate_event_risk(event: SecurityEvent) -> tuple[SecurityEvent, str | None]:
+        """Prevent unverified UNKNOWN URLs from inflating fusion risk via raw classifier logits."""
+        if (
+            event.event_type != EventType.URL_INSPECTION
+            or event.status != EventStatus.UNKNOWN
+            or event.risk_score is None
+        ):
+            return event, None
+
+        raw = event.risk_score
+        attrs = event.attributes
+        indicators = attrs.get("indicators")
+        ind_count = attrs.get("indicator_count")
+        has_structural_anomalies = (
+            (isinstance(indicators, list) and len(indicators) > 0)
+            or (isinstance(ind_count, (int, float)) and ind_count > 0)
+        )
+        # No structural anomalies + unverified => cap strictly in LOW band [0, 0.30];
+        # with structural anomalies + unverified => allow cautious MEDIUM warning up to 0.59, never HIGH/CRITICAL.
+        cap = 0.59 if has_structural_anomalies else 0.30
+        if raw <= cap:
+            return event, None
+        calibrated = round(cap, 6)
+        return (
+            event.model_copy(update={"risk_score": calibrated}),
+            f"UNKNOWN_URL_RISK_CAPPED:{event.event_id}:raw={raw:.3f}->cal={calibrated:.3f}",
         )
 
     def _classify_score(self, score: float) -> RiskLevel:

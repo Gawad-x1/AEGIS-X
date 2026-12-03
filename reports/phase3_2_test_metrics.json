@@ -1,0 +1,194 @@
+{
+  "phase": "3.2",
+  "generated_at_utc": "2026-12-03T19:31:57.359950+00:00",
+  "dataset_audit": {
+    "status": "BLOCKED_DATASET_UNAVAILABLE",
+    "paths_checked": {
+      "voxceleb1": "C:\\datasets\\voxceleb1",
+      "asvspoof2019_la": "C:\\datasets\\asvspoof2019_la",
+      "real_speech_fixtures": "C:\\Users\\Ahmad\\OneDrive\\المستندات\\AEGIS-X\\tests\\fixtures\\audio\\real"
+    },
+    "available": {
+      "voxceleb1": false,
+      "asvspoof2019_la": false,
+      "real_speech_fixtures": false
+    },
+    "limitations": "No licensed real human speaker dataset (VoxCeleb1 / ASVspoof2019 LA) mounted locally; real two-speaker EER/FAR/FRR and physical spoof accuracy remain BLOCKED."
+  },
+  "host_benchmark_n30": {
+    "scope": "HOST_ONLY",
+    "n_warm": 30,
+    "ecapa_tdnn": {
+      "cold_load_and_infer_ms": 12694.47,
+      "warm_min_ms": 88.24,
+      "warm_median_ms": 91.581,
+      "warm_p95_ms": 95.472,
+      "warm_mean_ms": 92.001
+    },
+    "aasist": {
+      "cold_load_and_infer_ms": 362.79,
+      "warm_min_ms": 181.933,
+      "warm_median_ms": 186.606,
+      "warm_p95_ms": 195.894,
+      "warm_mean_ms": 187.354
+    }
+  },
+  "software_replay_transforms": {
+    "label": "SYNTHETIC_SOFTWARE_WAVEFORM_TRANSFORM_NOT_PHYSICAL_REPLAY",
+    "cases": {
+      "original": {
+        "ecapa_cosine_vs_original": 1.0,
+        "aasist_status": "SPOOF_SUSPECTED",
+        "aasist_spoof_prob": 0.998782
+      },
+      "repeated_identical": {
+        "ecapa_cosine_vs_original": 1.0,
+        "aasist_status": "SPOOF_SUSPECTED",
+        "aasist_spoof_prob": 0.998782
+      },
+      "time_shifted_120ms": {
+        "ecapa_cosine_vs_original": 0.833957,
+        "aasist_status": "SPOOF_SUSPECTED",
+        "aasist_spoof_prob": 0.981873
+      },
+      "amplitude_scaled_0_25x": {
+        "ecapa_cosine_vs_original": 0.967523,
+        "aasist_status": "SPOOF_SUSPECTED",
+        "aasist_spoof_prob": 0.998042
+      },
+      "resampled_8k_16k": {
+        "ecapa_cosine_vs_original": 0.980836,
+        "aasist_status": "SPOOF_SUSPECTED",
+        "aasist_spoof_prob": 0.998806
+      },
+      "added_noise_std_0_05": {
+        "ecapa_cosine_vs_original": 0.732747,
+        "aasist_status": "SPOOF_SUSPECTED",
+        "aasist_spoof_prob": 0.984884
+      },
+      "compressed_pcm8_roundtrip": {
+        "ecapa_cosine_vs_original": 0.911569,
+        "aasist_status": "SPOOF_SUSPECTED",
+        "aasist_spoof_prob": 0.998263
+      }
+    }
+  },
+  "arabic_scam_matrix": {
+    "total_cases": 10,
+    "false_positives": 0,
+    "false_negatives": 1,
+    "cases": [
+      {
+        "id": "eg_otp_coercion",
+        "expected_flagged": true,
+        "actual_flagged": true,
+        "severity": "SUSPICIOUS",
+        "status": "SUSPICIOUS",
+        "language_profile": "mixed_ar_en",
+        "risk_score": 0.55,
+        "categories": [
+          "OTP_SOLICITATION"
+        ]
+      },
+      {
+        "id": "msa_otp_request",
+        "expected_flagged": false,
+        "actual_flagged": false,
+        "severity": "NONE",
+        "status": "AVAILABLE",
+        "language_profile": "ar",
+        "risk_score": 0.0,
+        "categories": []
+      },
+      {
+        "id": "eg_bank_impersonation",
+        "expected_flagged": true,
+        "actual_flagged": false,
+        "severity": "NONE",
+        "status": "AVAILABLE",
+        "language_profile": "ar",
+        "risk_score": 0.0,
+        "categories": []
+      },
+      {
+        "id": "eg_urgent_transfer",
+        "expected_flagged": true,
+        "actual_flagged": true,
+        "severity": "SUSPICIOUS",
+        "status": "SUSPICIOUS",
+        "language_profile": "ar",
+        "risk_score": 0.45,
+        "categories": [
+          "URGENT_MONEY_TRANSFER"
+        ]
+      },
+      {
+        "id": "en_otp_coercion",
+        "expected_flagged": true,
+        "actual_flagged": true,
+        "severity": "HIGH_INDICATOR",
+        "status": "SUSPICIOUS",
+        "language_profile": "en",
+        "risk_score": 0.7,
+        "categories": [
+          "URGENT_MONEY_TRANSFER",
+          "OTP_SOLICITATION"
+        ]
+      },
+      {
+        "id": "mixed_ar_en_rat",
+        "expected_flagged": true,
+        "actual_flagged": true,
+        "severity": "SUSPICIOUS",
+        "status": "SUSPICIOUS",
+        "language_profile": "mixed_ar_en",
+        "risk_score": 0.55,
+        "categories": [
+          "REMOTE_ACCESS_PRESSURE"
+        ]
+      },
+      {
+        "id": "mixed_security_disable",
+        "expected_flagged": true,
+        "actual_flagged": true,
+        "severity": "SUSPICIOUS",
+        "status": "SUSPICIOUS",
+        "language_profile": "ar",
+        "risk_score": 0.5,
+        "categories": [
+          "DISABLE_SECURITY_CONTROLS"
+        ]
+      },
+      {
+        "id": "benign_bank_visit",
+        "expected_flagged": false,
+        "actual_flagged": false,
+        "severity": "NONE",
+        "status": "AVAILABLE",
+        "language_profile": "ar",
+        "risk_score": 0.0,
+        "categories": []
+      },
+      {
+        "id": "benign_otp_question",
+        "expected_flagged": false,
+        "actual_flagged": false,
+        "severity": "NONE",
+        "status": "AVAILABLE",
+        "language_profile": "mixed_ar_en",
+        "risk_score": 0.0,
+        "categories": []
+      },
+      {
+        "id": "benign_greeting",
+        "expected_flagged": false,
+        "actual_flagged": false,
+        "severity": "NONE",
+        "status": "AVAILABLE",
+        "language_profile": "ar",
+        "risk_score": 0.0,
+        "categories": []
+      }
+    ]
+  }
+}

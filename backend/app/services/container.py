@@ -21,7 +21,12 @@ from ai_engine.audio.speaker_verification import (
     ModelProvenanceRecord,
     VoiceProfileManager,
 )
-from ai_engine.fusion import AlertManager, BaselineFusionEngine
+from ai_engine.fusion import (
+    AegisEventBus,
+    AlertManager,
+    BaselineFusionEngine,
+    EngineIngestResult,
+)
 from ai_engine.url import (
     BoundedHttpSandbox,
     CompositeThreatIntel,
@@ -58,6 +63,14 @@ class ServiceContainer:
         self.store = MinimalMetadataStore(settings.database_url)
         self.fusion_engine = BaselineFusionEngine()
         self.alert_manager = AlertManager()
+        self.event_bus = AegisEventBus(
+            ingestor=self.fusion_engine._ingestor,
+            normalizer=self.fusion_engine._normalizer,
+        )
+        self.event_bus.subscribe(
+            "alert_manager",
+            lambda normalized: self.alert_manager.process_event(normalized.event),
+        )
 
         self.audio_decoder = AudioDecoderAdapter()
         self.audio_preprocessor = CanonicalAudioPreprocessor()
@@ -144,6 +157,13 @@ class ServiceContainer:
                 threat_intel=CompositeThreatIntel(intel_adapters),
                 sandbox=sandbox,
             )
+
+    def ingest_via_event_bus(self, payload: object) -> EngineIngestResult:
+        """Validate, fuse, and dispatch accepted events through the backend EventBus."""
+        res = self.fusion_engine.ingest(payload)  # type: ignore[arg-type]
+        if res.accepted:
+            self.event_bus.publish(res.normalized.event)
+        return res
 
     def model_availability_map(self) -> dict[str, str]:
         asr = self.liveness_service._asr

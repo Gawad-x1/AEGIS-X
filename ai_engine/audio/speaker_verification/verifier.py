@@ -44,6 +44,7 @@ class EcapaSpeakerVerifier:
         decoder: AudioDecoderAdapter | None = None,
         preprocessor: CanonicalAudioPreprocessor | None = None,
         quality_analyzer: AudioQualityAnalyzer | None = None,
+        short_utterance_seconds: float = 1.5,
     ) -> None:
         self._embedder = embedder
         self._template_store = template_store
@@ -52,6 +53,7 @@ class EcapaSpeakerVerifier:
         self._decoder = decoder or AudioDecoderAdapter()
         self._preprocessor = preprocessor or CanonicalAudioPreprocessor()
         self._quality = quality_analyzer or AudioQualityAnalyzer()
+        self._short_utterance_seconds = max(0.5, float(short_utterance_seconds))
 
     def verify(
         self,
@@ -69,12 +71,14 @@ class EcapaSpeakerVerifier:
                 model_version="unavailable",
                 explanation=self._embedder.load_error
                 or "ECAPA-TDNN checkpoint is missing or unverified; returning MODEL_UNAVAILABLE.",
+                speaker_state="MODEL_UNAVAILABLE",
+                calibrated_confidence=None,
             )
 
         arr = np.asarray(waveform_mono_16khz, dtype=np.float32)
         if arr.ndim == 1:
             arr = arr[np.newaxis, :]
-        if arr.ndim != 2 or arr.shape[0] != 1 or arr.shape[1] == 0:
+        if arr.ndim != 2 or arr.shape[0] != 1 or arr.shape[1] == 0 or not np.all(np.isfinite(arr)):
             return SpeakerVerificationResult(
                 status=EventStatus.INSUFFICIENT_AUDIO,
                 similarity_score=None,
@@ -82,7 +86,9 @@ class EcapaSpeakerVerifier:
                 calibration_id=self._calibration.calibration_id,
                 quality_status=QualityStatus.UNSUPPORTED_FORMAT,
                 model_version=self._embedder.provenance.model_version,
-                explanation="Invalid or empty mono 16 kHz waveform provided.",
+                explanation="Invalid, non-finite, or empty mono 16 kHz waveform provided.",
+                speaker_state="INSUFFICIENT_AUDIO",
+                calibrated_confidence=None,
             )
 
         canon = CanonicalAudio(
@@ -117,6 +123,8 @@ class EcapaSpeakerVerifier:
                 model_version="unavailable",
                 explanation=self._embedder.load_error
                 or "ECAPA-TDNN checkpoint is missing or unverified; returning MODEL_UNAVAILABLE.",
+                speaker_state="MODEL_UNAVAILABLE",
+                calibrated_confidence=None,
             )
 
         try:
@@ -137,6 +145,8 @@ class EcapaSpeakerVerifier:
                 quality_status=QualityStatus.UNSUPPORTED_FORMAT,
                 model_version=self._embedder.provenance.model_version,
                 explanation=f"Audio could not be decoded for verification: {exc.error_code.value}.",
+                speaker_state="INSUFFICIENT_AUDIO",
+                calibrated_confidence=None,
             )
 
         return self._verify_canonical(canon, enrolled_template_id)
@@ -157,6 +167,8 @@ class EcapaSpeakerVerifier:
                     f"Audio quality check failed ({quality_report.quality_status.value}): "
                     f"{', '.join(quality_report.warnings)}."
                 ),
+                speaker_state="INSUFFICIENT_AUDIO",
+                calibrated_confidence=None,
             )
 
         template: VoiceTemplate | None = self._template_store.load_template(enrolled_template_id)
@@ -169,6 +181,8 @@ class EcapaSpeakerVerifier:
                 quality_status=quality_report.quality_status,
                 model_version=self._embedder.provenance.model_version,
                 explanation=f"No enrolled voice template found for '{enrolled_template_id}'.",
+                speaker_state="ENROLLMENT_REQUIRED",
+                calibrated_confidence=None,
             )
 
         if template.model_version != self._embedder.provenance.model_version:
@@ -183,6 +197,8 @@ class EcapaSpeakerVerifier:
                     f"Template model_version '{template.model_version}' differs from loaded "
                     f"model '{self._embedder.provenance.model_version}'; re-enrollment required."
                 ),
+                speaker_state="ENROLLMENT_REQUIRED",
+                calibrated_confidence=None,
             )
 
         extraction = self._embedder.extract_embedding(canon.waveform)
@@ -195,14 +211,20 @@ class EcapaSpeakerVerifier:
                 quality_status=quality_report.quality_status,
                 model_version="unavailable",
                 explanation=extraction.failure_reason or "ECAPA-TDNN model unavailable.",
+                speaker_state="MODEL_UNAVAILABLE",
+                calibrated_confidence=None,
             )
 
         similarity = self._scorer.score(template.as_numpy(), extraction.embedding)
         accept_thr = self._calibration.accept_threshold
         uncertain_low = self._calibration.uncertain_low_threshold
+        duration_factor = min(1.0, canon.duration_seconds / 2.0)
 
         if similarity >= accept_thr:
             status = EventStatus.MATCH
+            spk_state = "MATCH"
+            raw_conf = 0.5 + 0.5 * min(1.0, (similarity - accept_thr) / max(1e-6, 1.0 - accept_thr))
+            cal_conf = round(raw_conf * (0.75 + 0.25 * duration_factor), 6)
             explanation = (
                 f"Cosine similarity {similarity:.4f} >= accept threshold {accept_thr:.4f} "
                 f"(calibration={self._calibration.calibration_id}). "
@@ -210,12 +232,17 @@ class EcapaSpeakerVerifier:
             )
         elif similarity >= uncertain_low:
             status = EventStatus.UNCERTAIN
+            spk_state = "UNCERTAIN"
+            cal_conf = round(0.5 * duration_factor, 6)
             explanation = (
                 f"Cosine similarity {similarity:.4f} falls in uncertain band "
                 f"[{uncertain_low:.4f}, {accept_thr:.4f}); retry or step-up recommended."
             )
         else:
             status = EventStatus.NON_MATCH
+            spk_state = "NO_MATCH"
+            raw_conf = 0.5 + 0.5 * min(1.0, (uncertain_low - similarity) / max(1e-6, uncertain_low + 1.0))
+            cal_conf = round(raw_conf * (0.75 + 0.25 * duration_factor), 6)
             explanation = (
                 f"Cosine similarity {similarity:.4f} < uncertain lower bound {uncertain_low:.4f} "
                 f"(calibration={self._calibration.calibration_id})."
@@ -229,6 +256,8 @@ class EcapaSpeakerVerifier:
             quality_status=quality_report.quality_status,
             model_version=extraction.model_version,
             explanation=explanation,
+            speaker_state=spk_state,
+            calibrated_confidence=cal_conf,
         )
 
     def to_security_event(
@@ -247,17 +276,16 @@ class EcapaSpeakerVerifier:
             risk_score: float | None = None
             confidence: float | None = None
         elif result.status == EventStatus.MATCH and result.similarity_score is not None:
-            # Higher similarity -> lower speaker mismatch risk
             norm_sim = max(0.0, min(1.0, 0.5 * (result.similarity_score + 1.0)))
             risk_score = round(1.0 - norm_sim, 6)
-            confidence = round(norm_sim, 6)
+            confidence = result.calibrated_confidence or round(norm_sim, 6)
         elif result.status == EventStatus.NON_MATCH and result.similarity_score is not None:
             norm_sim = max(0.0, min(1.0, 0.5 * (result.similarity_score + 1.0)))
             risk_score = round(1.0 - norm_sim, 6)
-            confidence = round(1.0 - norm_sim, 6)
+            confidence = result.calibrated_confidence or round(1.0 - norm_sim, 6)
         else:
-            risk_score = 0.5
-            confidence = 0.5
+            risk_score = 0.45 if result.speaker_state == "ENROLLMENT_REQUIRED" else 0.5
+            confidence = result.calibrated_confidence if result.calibrated_confidence is not None else 0.5
 
         return SecurityEvent(
             event_id=f"spk-{uuid.uuid4().hex[:12]}",
@@ -277,5 +305,7 @@ class EcapaSpeakerVerifier:
                 "calibration_id": result.calibration_id,
                 "threshold_applied": result.threshold_applied,
                 "similarity_score": result.similarity_score,
+                "speaker_state": result.speaker_state,
+                "calibrated_confidence": result.calibrated_confidence,
             },
         )

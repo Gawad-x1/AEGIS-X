@@ -29,6 +29,8 @@ class AudioQualityReport:
     snr_db: float | None
     clipping_ratio: float
     warnings: tuple[str, ...] = ()
+    silence_ratio: float = 0.0
+    insufficient_quality_reasons: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,8 @@ class SpeakerVerificationResult:
     quality_status: QualityStatus
     model_version: str
     explanation: str
+    speaker_state: str | None = None
+    calibrated_confidence: float | None = None
 
 
 @dataclass(frozen=True)
@@ -54,6 +58,7 @@ class AntiSpoofResult:
     supported_categories: tuple[str, ...]
     quality_warnings: tuple[str, ...]
     explanation: str
+    calibrated_confidence: float | None = None
 
 
 @dataclass(frozen=True)

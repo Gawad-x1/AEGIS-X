@@ -63,6 +63,11 @@ const Map<String, String> enStrings = <String, String>{
   'spoofScoreLabel': 'Spoof Score',
   'livenessChallengeLabel': 'Liveness Challenge',
   'audioQualityLabel': 'Audio Quality',
+  'speakerStateLabel': 'Speaker State',
+  'impersonationAssessmentLabel': 'Voice Assessment',
+  'scamTranscriptTitle': 'Call Script / Transcript Indicators (EN / AR)',
+  'scamTranscriptHint': 'Optional: paste spoken call text (never stored)...',
+  'analyzeTranscriptAction': 'Analyze Speech Indicators',
   'stepUpRequiredBanner':
       'Independent OS biometric or bank step-up required — voice alone cannot approve financial actions.',
   'completeStepUpAction': 'Complete OS Biometric Step-Up',
@@ -345,6 +350,11 @@ const Map<String, String> arStrings = <String, String>{
   'spoofScoreLabel': 'احتمال التزييف',
   'livenessChallengeLabel': 'تحقق الحيوية المنطوق',
   'audioQualityLabel': 'جودة الصوت',
+  'speakerStateLabel': 'حالة المتحدث',
+  'impersonationAssessmentLabel': 'التقييم الصوتي',
+  'scamTranscriptTitle': 'مؤشرات نص المكالمة الاحتيالي (عربي / مصري / إنجليزي)',
+  'scamTranscriptHint': 'اختياري: الصق نصاً منطوقاً للفحص محلياً (لا يُحفظ)...',
+  'analyzeTranscriptAction': 'فحص مؤشرات الاحتيال اللغوية',
   'stepUpRequiredBanner':
       'مطلوب تحقق إضافي عبر البصمة أو البنك — الصوت وحده لا يكفي للمعاملات المالية.',
   'completeStepUpAction': 'إتمام التحقق الحيوي للنظام',
@@ -657,6 +667,11 @@ class AegisStrings {
   String get spoofScoreLabel => tr('spoofScoreLabel');
   String get livenessChallengeLabel => tr('livenessChallengeLabel');
   String get audioQualityLabel => tr('audioQualityLabel');
+  String get speakerStateLabel => tr('speakerStateLabel');
+  String get impersonationAssessmentLabel => tr('impersonationAssessmentLabel');
+  String get scamTranscriptTitle => tr('scamTranscriptTitle');
+  String get scamTranscriptHint => tr('scamTranscriptHint');
+  String get analyzeTranscriptAction => tr('analyzeTranscriptAction');
   String get stepUpRequiredBanner => tr('stepUpRequiredBanner');
   String get completeStepUpAction => tr('completeStepUpAction');
   String get stepUpResultLabel => tr('stepUpResultLabel');
