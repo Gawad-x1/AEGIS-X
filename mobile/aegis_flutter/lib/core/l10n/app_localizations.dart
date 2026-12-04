@@ -223,6 +223,22 @@ const Map<String, String> enStrings = <String, String>{
   'ind_EXECUTABLE_MIME_PAYLOAD': 'Executable MIME payload detected',
   'ind_REDIRECT_RESOLUTION_INCOMPLETE': 'Redirect resolution incomplete/offline',
   'ind_REDIRECT_SSRF_BLOCKED': 'Redirect hop targeted private/internal IP',
+  'ind_REDIRECT_LOOP_DETECTED': 'Redirect loop detected during inspection',
+  'ind_EXCESSIVE_REDIRECT_CHAIN': 'Excessive redirect chain truncated at safety limit',
+  'ind_REDIRECT_FETCH_INCOMPLETE': 'Remote redirect fetch timed out or failed',
+  'ind_ONLINE_INSPECTION_UNAVAILABLE': 'Online deep inspection unavailable',
+  'ind_SANDBOX_CREDENTIAL_FORM_DETECTED': 'Remote page contains password/credential form',
+  'ind_SANDBOX_EXECUTABLE_ARTIFACT_DETECTED': 'Remote response serves an executable artifact',
+  'ind_TYPOSQUAT_SUBSTITUTION': 'Character/leetspeak substitution typosquatting',
+  'ind_TYPOSQUAT_INSERTION_DELETION': 'Character insertion/omission typosquatting',
+  'ind_TYPOSQUAT_TRANSPOSITION': 'Adjacent-character transposition typosquatting',
+  'ind_HOMOGLYPH_BRAND_IMPERSONATION':
+      'Homoglyph Unicode/Punycode brand impersonation',
+  'ind_MISLEADING_SUBDOMAIN_IMPERSONATION':
+      'Misleading brand name in subdomain of unrelated domain',
+  'ind_BRAND_IMPERSONATION_LOOKALIKE':
+      'Brand impersonation lookalike on unofficial domain',
+  'ind_RAW_IP_LITERAL_HOST': 'Raw IP literal host',
   // Risk tiers, scope, sources, VPN & warning confirmation
   'tier_SAFE': 'SAFE',
   'tier_SUSPICIOUS': 'SUSPICIOUS',
@@ -253,6 +269,51 @@ const Map<String, String> enStrings = <String, String>{
       'User chose Go Back / Block — destination was not opened.',
   'reason_URL_USER_CONFIRMED_CONTINUE':
       'User explicitly confirmed Continue Anyway after warning review.',
+  'reason_URL_BRAND_TYPOSQUAT':
+      'Potential brand impersonation or typosquatting detected on an unofficial domain.',
+  'reason_URL_HOMOGLYPH_BRAND_SPOOF':
+      'Deceptive Unicode/Punycode homoglyph domain impersonating a trusted brand.',
+  'reason_URL_UNSUPPORTED_SCHEME':
+      'Unsupported or dangerous URL scheme blocked from execution.',
+  'reason_URL_ONLINE_MALICIOUS_CONFIRMED':
+      'Confirmed malicious by remote threat intelligence or isolated inspection.',
+  'reason_URL_MALICIOUS_CONFIRMED':
+      'Confirmed high-risk malicious indicators detected.',
+  'reason_URL_REDIRECT_LOOP_OR_TRUNCATED':
+      'Suspicious redirect loop or excessive redirect chain detected.',
+  'reason_URL_SUSPICIOUS_PRESERVED':
+      'Suspicious local indicators preserved despite unavailable/inconclusive online check.',
+  'reason_URL_SUSPICIOUS_SIGNALS':
+      'Suspicious structural or reputation signals detected; review before opening.',
+  'reason_URL_HYBRID_ALLOWLIST_SAFE':
+      'Verified SAFE by allowlist policy and clean remote inspection.',
+  'reason_URL_ONLINE_UNAVAILABLE_LOCAL_SAFE':
+      'Local allowlist matched, but online deep inspection was unavailable.',
+  'reason_URL_ONLINE_UNAVAILABLE_UNKNOWN':
+      'Online inspection unavailable — this link could not be verified and is NOT marked safe.',
+  'reason_URL_ONLINE_INCONCLUSIVE_UNKNOWN':
+      'Threat intelligence returned no definitive verdict — absence of hits does NOT prove safety.',
+  'reason_URL_INSUFFICIENT_EVIDENCE_UNKNOWN':
+      'Insufficient verification evidence — UNKNOWN links are never treated as safe.',
+  'urlDec_SAFE': 'SAFE',
+  'urlDec_SUSPICIOUS': 'SUSPICIOUS',
+  'urlDec_MALICIOUS': 'MALICIOUS',
+  'urlDec_UNKNOWN': 'UNKNOWN',
+  'online_not_checked': 'Online inspection not checked (local-only)',
+  'online_checked': 'Online inspection completed',
+  'online_unavailable': 'Online inspection unavailable',
+  'online_inconclusive': 'Online inspection inconclusive (no definitive match)',
+  'onlineInProgressNotice': 'Online deep inspection running in background...',
+  'finalDecisionLabel': 'Final Decision',
+  'localInspectionDoneLabel': 'Local inspection completed',
+  'onlineInspectionLabel': 'Online Status',
+  'incompleteInspectionNotice': 'Inspection incomplete — uncertainty preserved.',
+  'unknownNotSafeNotice':
+      'This URL could not be verified. UNKNOWN does not mean SAFE.',
+  'confidenceSeparateLabel': 'Confidence (separate from decision)',
+  'unestablishedConfidenceLabel': 'Not established',
+  'riskReasonsTitle': 'Risk Breakdown & Indicators',
+  'impersonatedBrandLabel': 'Targeted Brand',
   'warningScreenTitle': 'Link Safety Confirmation',
   'warningConfirmSubtitle':
       'Review this link before continuing. High-risk links are blocked by default.',
@@ -504,6 +565,22 @@ const Map<String, String> arStrings = <String, String>{
   'ind_EXECUTABLE_MIME_PAYLOAD': 'رُصد نوع ملف تنفيذي في استجابة الخادم',
   'ind_REDIRECT_RESOLUTION_INCOMPLETE': 'تعذر استكمال تتبع التحويلات (غير متصل)',
   'ind_REDIRECT_SSRF_BLOCKED': 'استهدفت سلسلة التحويل عنواناً داخلياً محظوراً',
+  'ind_REDIRECT_LOOP_DETECTED': 'رُصدت حلقة تحويل مفرغة أثناء الفحص',
+  'ind_EXCESSIVE_REDIRECT_CHAIN': 'قُطعت سلسلة التحويل لتجاوزها الحد الآمن',
+  'ind_REDIRECT_FETCH_INCOMPLETE': 'انتهت مهلة أو فشل جلب التحويلات البعيدة',
+  'ind_ONLINE_INSPECTION_UNAVAILABLE': 'الفحص السحابي العميق غير متاح',
+  'ind_SANDBOX_CREDENTIAL_FORM_DETECTED': 'تحتوي الصفحة البعيدة على نموذج كلمة مرور',
+  'ind_SANDBOX_EXECUTABLE_ARTIFACT_DETECTED': 'تقدّم الاستجابة البعيدة ملفاً تنفيذياً',
+  'ind_TYPOSQUAT_SUBSTITUTION': 'انتحال باستبدال الأحرف أو الأرقام (Typosquatting)',
+  'ind_TYPOSQUAT_INSERTION_DELETION': 'انتحال بإضافة أو حذف حرف في اسم العلامة',
+  'ind_TYPOSQUAT_TRANSPOSITION': 'انتحال بعكس ترتيب حرفين متجاورين',
+  'ind_HOMOGLYPH_BRAND_IMPERSONATION':
+      'انتحال علامة تجارية بأحرف Unicode/Punycode متشابهة شكلاً',
+  'ind_MISLEADING_SUBDOMAIN_IMPERSONATION':
+      'استخدام مضلّل لاسم علامة موثوقة داخل نطاق فرعي غير رسمي',
+  'ind_BRAND_IMPERSONATION_LOOKALIKE':
+      'اسم نطاق مشابه ينتحل علامة تجارية معروفة',
+  'ind_RAW_IP_LITERAL_HOST': 'مضيف بصيغة عنوان IP مباشر',
   // Risk tiers, scope, sources, VPN & warning confirmation
   'tier_SAFE': 'آمن',
   'tier_SUSPICIOUS': 'مشبوه',
@@ -534,6 +611,51 @@ const Map<String, String> arStrings = <String, String>{
       'اختار المستخدم الرجوع / الحظر — لم يتم فتح الوجهة.',
   'reason_URL_USER_CONFIRMED_CONTINUE':
       'أكّد المستخدم المتابعة صراحةً بعد الاطلاع على التحذير.',
+  'reason_URL_BRAND_TYPOSQUAT':
+      'رُصد تشابه احتيالي أو خطأ إملائي مقصود ينتحل علامة تجارية عبر نطاق غير رسمي.',
+  'reason_URL_HOMOGLYPH_BRAND_SPOOF':
+      'نطاق انتحال بصري (Homoglyph/Punycode) يقلد علامة تجارية موثوقة.',
+  'reason_URL_UNSUPPORTED_SCHEME':
+      'بروتوكول رابط غير مدعوم أو خطير تم حظره ومنع تنفيذه.',
+  'reason_URL_ONLINE_MALICIOUS_CONFIRMED':
+      'تأكيد خطورة الرابط عبر استخبارات التهديدات أو الفحص المعزول.',
+  'reason_URL_MALICIOUS_CONFIRMED':
+      'رُصدت مؤشرات خطورة خبيثة مؤكدة على هذا الرابط.',
+  'reason_URL_REDIRECT_LOOP_OR_TRUNCATED':
+      'رُصدت حلقة تحويل مشبوهة أو سلسلة تحويلات مفرطة.',
+  'reason_URL_SUSPICIOUS_PRESERVED':
+      'تم الإبقاء على الاشتباه المحلي رغم تعذر أو عدم حسم الفحص السحابي.',
+  'reason_URL_SUSPICIOUS_SIGNALS':
+      'رُصدت إشارات هيكلية أو سمعة مشبوهة؛ يلزم المراجعة قبل الفتح.',
+  'reason_URL_HYBRID_ALLOWLIST_SAFE':
+      'تم التحقق من أمان الرابط عبر القائمة المسموحة والفحص البعيد السليم.',
+  'reason_URL_ONLINE_UNAVAILABLE_LOCAL_SAFE':
+      'تطابق مع القائمة المسموحة محلياً مع تعذر إكمال الفحص السحابي.',
+  'reason_URL_ONLINE_UNAVAILABLE_UNKNOWN':
+      'الفحص السحابي غير متاح — تعذر التحقق من الرابط ولا يُعد آمناً.',
+  'reason_URL_ONLINE_INCONCLUSIVE_UNKNOWN':
+      'لم تُعد استخبارات التهديدات نتيجة حاسمة — غياب البلاغات لا يثبت الأمان.',
+  'reason_URL_INSUFFICIENT_EVIDENCE_UNKNOWN':
+      'أدلة التحقق غير كافية — الروابط غير المعروفة لا تُعد آمنة أبداً.',
+  'urlDec_SAFE': 'آمن',
+  'urlDec_SUSPICIOUS': 'مشبوه',
+  'urlDec_MALICIOUS': 'خبيث',
+  'urlDec_UNKNOWN': 'غير معروف',
+  'online_not_checked': 'لم يُجرَ الفحص السحابي (محلي فقط)',
+  'online_checked': 'اكتمل الفحص السحابي',
+  'online_unavailable': 'الفحص السحابي غير متاح',
+  'online_inconclusive': 'الفحص السحابي غير حاسم (لا تتوفر أدلة سمعة كافية)',
+  'onlineInProgressNotice': 'جارٍ استكمال الفحص السحابي العميق دون حظر الواجهة...',
+  'finalDecisionLabel': 'القرار النهائي',
+  'localInspectionDoneLabel': 'اكتمل الفحص المحلي',
+  'onlineInspectionLabel': 'حالة الفحص السحابي',
+  'incompleteInspectionNotice': 'الفحص غير مكتمل — تم الإبقاء على حالة عدم اليقين.',
+  'unknownNotSafeNotice':
+      'تعذر التحقق من أمان هذا الرابط. التصنيف غير معروف لا يعني أنه آمن.',
+  'confidenceSeparateLabel': 'درجة الثقة (منفصلة عن القرار)',
+  'unestablishedConfidenceLabel': 'غير محددة',
+  'riskReasonsTitle': 'تفاصيل أسباب الخطورة والمؤشرات',
+  'impersonatedBrandLabel': 'العلامة التجارية المستهدفة',
   'warningScreenTitle': 'تأكيد أمان الرابط',
   'warningConfirmSubtitle':
       'راجع تفاصيل الرابط قبل المتابعة. الروابط عالية الخطورة محظورة افتراضياً.',
@@ -773,8 +895,48 @@ class AegisStrings {
   String stepUpStatusLabel(StepUpAuthStatus status) =>
       tr('stepup_${status.wireValue}');
 
-  String indicatorLabel(String code) =>
-      _table['ind_$code'] ?? tr('ind_SUSPICIOUS_LEXICAL_TOKENS');
+  String get riskReasonsTitle => tr('riskReasonsTitle');
+  String get impersonatedBrandLabel => tr('impersonatedBrandLabel');
+  String get finalDecisionLabel => tr('finalDecisionLabel');
+  String get localInspectionDoneLabel => tr('localInspectionDoneLabel');
+  String get onlineInspectionLabel => tr('onlineInspectionLabel');
+  String get incompleteInspectionNotice => tr('incompleteInspectionNotice');
+  String get unknownNotSafeNotice => tr('unknownNotSafeNotice');
+  String get confidenceSeparateLabel => tr('confidenceSeparateLabel');
+  String get unestablishedConfidenceLabel => tr('unestablishedConfidenceLabel');
+  String get onlineInProgressNotice => tr('onlineInProgressNotice');
+
+  String urlDecisionLabel(UrlDecisionState decision) =>
+      tr('urlDec_${decision.wireValue}');
+
+  String onlineStatusLabel(UrlInspectionReport report) {
+    if (report.isOnlineInspectionInProgress) {
+      return onlineInProgressNotice;
+    }
+    return tr('online_${report.onlineStatus.wireValue}');
+  }
+
+  String indicatorLabel(String code) {
+    if (code.startsWith('BRAND_LOOKALIKE:')) {
+      final String brand = code.substring('BRAND_LOOKALIKE:'.length);
+      return isRtl
+          ? 'انتحال مظهر العلامة التجارية (${ltr(brand)})'
+          : 'Brand lookalike: ${ltr(brand)}';
+    }
+    if (code.startsWith('EXECUTABLE_URL_SUFFIX:')) {
+      final String ext = code.substring('EXECUTABLE_URL_SUFFIX:'.length);
+      return isRtl
+          ? 'ملف تنفيذي قابل للتشغيل (${ltr(ext)})'
+          : 'Executable payload suffix (${ltr(ext)})';
+    }
+    if (code.startsWith('THREAT_INTEL_MALICIOUS:')) {
+      final String src = code.substring('THREAT_INTEL_MALICIOUS:'.length);
+      return isRtl
+          ? 'تطابق قائمة الحظر (${ltr(src)})'
+          : 'Threat intelligence match (${ltr(src)})';
+    }
+    return _table['ind_$code'] ?? tr('ind_SUSPICIOUS_LEXICAL_TOKENS');
+  }
 
   String backendHealthHeader(String schemaVersion, String status) =>
       '$backendLabel (${ltr(schemaVersion)}): ${status.toLowerCase() == 'ok' ? (isRtl ? 'سليم' : 'ok') : statusWireLabel(status)}';
@@ -786,12 +948,26 @@ class AegisStrings {
     final Object? rawScore = report.reasonParams['score'] ?? report.riskScore;
     final Object? rawThr = report.reasonParams['threshold'];
     final Object? rawModel = report.reasonParams['model'];
-    if (report.reasonCode == 'URL_ML_FLAGGED' ||
+    final Object? rawBrand = report.reasonParams['brand'];
+    if (report.reasonCode == 'URL_BRAND_TYPOSQUAT' ||
+        report.reasonCode == 'URL_HOMOGLYPH_BRAND_SPOOF' ||
+        report.reasonCode == 'URL_ML_FLAGGED' ||
         report.reasonCode == 'URL_ML_UNVERIFIED' ||
         report.reasonCode == 'URL_SHORTENER_UNEXPANDED' ||
-        report.reasonCode == 'URL_DOMAIN_INTEL_MATCH') {
+        report.reasonCode == 'URL_DOMAIN_INTEL_MATCH' ||
+        report.reasonCode == 'URL_ONLINE_MALICIOUS_CONFIRMED' ||
+        report.reasonCode == 'URL_MALICIOUS_CONFIRMED' ||
+        report.reasonCode == 'URL_REDIRECT_LOOP_OR_TRUNCATED' ||
+        report.reasonCode == 'URL_SUSPICIOUS_PRESERVED' ||
+        report.reasonCode == 'URL_SUSPICIOUS_SIGNALS' ||
+        report.reasonCode == 'URL_ONLINE_UNAVAILABLE_UNKNOWN' ||
+        report.reasonCode == 'URL_ONLINE_INCONCLUSIVE_UNKNOWN' ||
+        report.reasonCode == 'URL_INSUFFICIENT_EVIDENCE_UNKNOWN') {
       final List<String> parts = <String>[base];
-      if (rawModel != null) parts.add('${modelLabel}: ${ltr(rawModel.toString())}');
+      if (rawBrand != null && rawBrand.toString().isNotEmpty) {
+        parts.add('$impersonatedBrandLabel: ${ltr(rawBrand.toString())}.');
+      }
+      if (rawModel != null) parts.add('$modelLabel: ${ltr(rawModel.toString())}');
       if (rawScore is num) {
         final String scoreTxt = fmtNum(rawScore, fractionDigits: 3);
         if (rawThr is num) {

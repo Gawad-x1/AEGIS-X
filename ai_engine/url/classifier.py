@@ -34,6 +34,7 @@ class UrlClassifierConfig(BaseModel):
     # Structural indicator weights (note: URL length, HTTPS, and 'login'/'bank' have 0 weight)
     bias: float = -3.0
     weight_mixed_script_homograph: float = 3.2
+    weight_homoglyph_brand: float = 2.6
     weight_brand_lookalike: float = 2.6
     weight_executable_extension: float = 2.8
     weight_obfuscated_ip: float = 2.9
@@ -41,6 +42,7 @@ class UrlClassifierConfig(BaseModel):
     weight_embedded_userinfo: float = 2.4
     weight_non_standard_port: float = 1.1
     weight_idn_punycode: float = 1.0
+    weight_high_risk_tld: float = 1.6
     weight_high_subdomain_depth: float = 0.8  # >= 4 subdomains
     weight_high_entropy_host: float = 0.7  # entropy >= 4.0
     weight_known_shortener: float = 0.9
@@ -88,6 +90,13 @@ class UrlLexicalClassifier:
             indicators.append(
                 f"BRAND_LOOKALIKE:{features.matched_brand_lookalike or 'unknown'}"
             )
+            if features.brand_lookalike_mechanism:
+                indicators.append(features.brand_lookalike_mechanism)
+        if features.is_homoglyph_brand:
+            logit += self._config.weight_homoglyph_brand
+        if features.is_high_risk_tld:
+            logit += self._config.weight_high_risk_tld
+            indicators.append("HIGH_RISK_TLD")
         if features.has_executable_extension:
             logit += self._config.weight_executable_extension
             indicators.append(f"EXECUTABLE_URL_SUFFIX:{features.executable_extension}")

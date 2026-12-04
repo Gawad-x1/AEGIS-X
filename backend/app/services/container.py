@@ -34,6 +34,7 @@ from ai_engine.url import (
     SmartURLInspector,
     StubUnavailableSandbox,
     UrlHausFeedAdapter,
+    UrlInspectionCache,
 )
 from backend.app.core.config import BackendSettings
 from backend.app.persistence.store import MinimalMetadataStore
@@ -156,6 +157,7 @@ class ServiceContainer:
             self.url_inspector = SmartURLInspector(
                 threat_intel=CompositeThreatIntel(intel_adapters),
                 sandbox=sandbox,
+                cache=UrlInspectionCache(),
             )
 
     def ingest_via_event_bus(self, payload: object) -> EngineIngestResult:

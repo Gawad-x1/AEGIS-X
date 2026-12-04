@@ -111,7 +111,7 @@ void main() {
 
       expect(find.byType(UrlConfirmationScreen), findsOneWidget);
       expect(find.text(arStrings['warningScreenTitle']!), findsOneWidget);
-      expect(find.textContaining(arStrings['tier_SUSPICIOUS']!), findsOneWidget);
+      expect(find.textContaining(arStrings['tier_SUSPICIOUS']!), findsAtLeastNWidgets(1));
 
       await tester.tap(find.text(arStrings['continueAnywayAction']!));
       await tester.pumpAndSettle();

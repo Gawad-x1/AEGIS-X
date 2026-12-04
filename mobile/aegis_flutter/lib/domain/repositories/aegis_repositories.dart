@@ -98,6 +98,51 @@ class VoiceAnalysisReport {
   final String? impersonationAssessment;
 }
 
+enum UrlDecisionState {
+  safe('SAFE'),
+  suspicious('SUSPICIOUS'),
+  malicious('MALICIOUS'),
+  unknown('UNKNOWN');
+
+  const UrlDecisionState(this.wireValue);
+  final String wireValue;
+
+  static UrlDecisionState fromWire(String value) {
+    final String upper = value.trim().toUpperCase();
+    switch (upper) {
+      case 'SAFE':
+      case 'BENIGN':
+        return UrlDecisionState.safe;
+      case 'SUSPICIOUS':
+        return UrlDecisionState.suspicious;
+      case 'MALICIOUS':
+      case 'BLOCKED':
+      case 'HIGH_RISK':
+        return UrlDecisionState.malicious;
+      default:
+        return UrlDecisionState.unknown;
+    }
+  }
+}
+
+enum OnlineInspectionStatus {
+  notChecked('not_checked'),
+  inconclusive('inconclusive'),
+  unavailable('unavailable'),
+  checked('checked');
+
+  const OnlineInspectionStatus(this.wireValue);
+  final String wireValue;
+
+  static OnlineInspectionStatus fromWire(String value) {
+    final String lower = value.trim().toLowerCase();
+    for (final OnlineInspectionStatus s in OnlineInspectionStatus.values) {
+      if (s.wireValue == lower) return s;
+    }
+    return OnlineInspectionStatus.unavailable;
+  }
+}
+
 enum UrlRiskTier {
   safe('SAFE'),
   suspicious('SUSPICIOUS'),
@@ -164,6 +209,8 @@ class UrlProtectionEvent {
     this.normalizedUrl,
     required this.riskTier,
     required this.status,
+    this.decision = UrlDecisionState.unknown,
+    this.onlineStatus = OnlineInspectionStatus.notChecked,
     required this.source,
     required this.analysisScope,
     this.blocked = false,
@@ -178,6 +225,8 @@ class UrlProtectionEvent {
   final String? normalizedUrl;
   final UrlRiskTier riskTier;
   final EventStatus status;
+  final UrlDecisionState decision;
+  final OnlineInspectionStatus onlineStatus;
   final UrlDetectionSource source;
   final UrlAnalysisScope analysisScope;
   final bool blocked;
@@ -194,6 +243,15 @@ class UrlInspectionReport {
     required this.indicators,
     required this.redirectChain,
     required this.explanation,
+    this.decision = UrlDecisionState.unknown,
+    this.localDecision = UrlDecisionState.unknown,
+    this.onlineDecision,
+    this.onlineStatus = OnlineInspectionStatus.notChecked,
+    this.isOnlineInspectionInProgress = false,
+    this.localInspectionComplete = true,
+    this.inspectionSource = 'local_static',
+    this.providerStatuses = const <Map<String, Object?>>[],
+    this.cacheHit = false,
     this.reasonCode = 'URL_ML_UNVERIFIED',
     this.reasonParams = const <String, Object?>{},
     this.originalUrl = '',
@@ -215,6 +273,15 @@ class UrlInspectionReport {
   final List<String> indicators;
   final List<String> redirectChain;
   final String explanation;
+  final UrlDecisionState decision;
+  final UrlDecisionState localDecision;
+  final UrlDecisionState? onlineDecision;
+  final OnlineInspectionStatus onlineStatus;
+  final bool isOnlineInspectionInProgress;
+  final bool localInspectionComplete;
+  final String inspectionSource;
+  final List<Map<String, Object?>> providerStatuses;
+  final bool cacheHit;
   final String reasonCode;
   final Map<String, Object?> reasonParams;
   final String originalUrl;
@@ -233,6 +300,8 @@ class UrlInspectionReport {
       riskTier == UrlRiskTier.suspicious ||
       riskTier == UrlRiskTier.highRisk ||
       riskTier == UrlRiskTier.error ||
+      decision == UrlDecisionState.suspicious ||
+      decision == UrlDecisionState.malicious ||
       status == EventStatus.suspicious ||
       status == EventStatus.malicious ||
       status == EventStatus.blocked;
@@ -242,6 +311,10 @@ class UrlInspectionReport {
     bool? redirectAnalysisComplete,
     String? finalUrl,
     List<String>? redirectChain,
+    bool? isOnlineInspectionInProgress,
+    OnlineInspectionStatus? onlineStatus,
+    UrlDecisionState? decision,
+    UrlDecisionState? onlineDecision,
   }) =>
       UrlInspectionReport(
         canonicalUrl: canonicalUrl,
@@ -250,6 +323,16 @@ class UrlInspectionReport {
         indicators: indicators,
         redirectChain: redirectChain ?? this.redirectChain,
         explanation: explanation,
+        decision: decision ?? this.decision,
+        localDecision: localDecision,
+        onlineDecision: onlineDecision ?? this.onlineDecision,
+        onlineStatus: onlineStatus ?? this.onlineStatus,
+        isOnlineInspectionInProgress:
+            isOnlineInspectionInProgress ?? this.isOnlineInspectionInProgress,
+        localInspectionComplete: localInspectionComplete,
+        inspectionSource: inspectionSource,
+        providerStatuses: providerStatuses,
+        cacheHit: cacheHit,
         reasonCode: reasonCode,
         reasonParams: reasonParams,
         originalUrl: originalUrl,

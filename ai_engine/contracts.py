@@ -6,8 +6,9 @@ interfaces and emit canonical `SecurityEvent` / `FusionDecision` contracts.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import StrEnum
 from typing import Protocol, runtime_checkable
 
 from ai_engine.fusion.schemas import (
@@ -73,9 +74,27 @@ class LivenessChallengeResult:
     explanation: str
 
 
+class UrlDecisionState(StrEnum):
+    """Canonical four-state URL security decision (UNKNOWN never aliases SAFE)."""
+
+    SAFE = "SAFE"
+    SUSPICIOUS = "SUSPICIOUS"
+    MALICIOUS = "MALICIOUS"
+    UNKNOWN = "UNKNOWN"
+
+
+class OnlineInspectionStatus(StrEnum):
+    """Explicit remote deep-inspection lifecycle state."""
+
+    NOT_CHECKED = "not_checked"
+    INCONCLUSIVE = "inconclusive"
+    UNAVAILABLE = "unavailable"
+    CHECKED = "checked"
+
+
 @dataclass(frozen=True)
 class UrlInspectionResult:
-    """Output contract for SmartURLInspector (Phase 6)."""
+    """Output contract for SmartURLInspector (Hybrid Local + Online URL Intelligence)."""
 
     canonical_url: str
     status: EventStatus
@@ -83,6 +102,15 @@ class UrlInspectionResult:
     indicators: tuple[str, ...]
     redirect_chain: tuple[str, ...]
     explanation: str
+    decision: UrlDecisionState = UrlDecisionState.UNKNOWN
+    confidence: float | None = None
+    reason_code: str = "URL_INSUFFICIENT_EVIDENCE"
+    online_status: OnlineInspectionStatus = OnlineInspectionStatus.NOT_CHECKED
+    inspection_source: str = "local_static"
+    timestamp_utc: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    provider_statuses: tuple[dict[str, object], ...] = ()
+    redirect_loop_detected: bool = False
+    cache_hit: bool = False
 
 
 @runtime_checkable

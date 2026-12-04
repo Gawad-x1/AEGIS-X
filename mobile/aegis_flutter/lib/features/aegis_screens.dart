@@ -587,33 +587,41 @@ class _UrlScannerScreenState extends State<UrlScannerScreen> {
         const SizedBox(height: 12),
         FilledButton(
           onPressed: () async {
-            await widget.state.inspectUrlLocally(_controller.text);
+            await widget.state.inspectUrlLocally(
+              _controller.text,
+              onPreliminaryReport: (_) {
+                if (mounted) setState(() {});
+              },
+            );
             if (mounted) setState(() {});
           },
           child: Text(s.inspectUrlAction),
         ),
         if (report != null) ...<Widget>[
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text('${s.statusLabel}: ${s.statusLabelFor(report.status)}'),
+                  const SizedBox(height: 6),
+                  _UrlHybridSummaryBanner(report: report, strings: s),
+                  const SizedBox(height: 6),
                   Text(
                     '${s.riskLevelTitleLabel}: ${s.urlTierLabel(report.riskTier)} (${s.analysisScopeLabelFor(report.analysisScope)})',
                   ),
                   if (report.canonicalUrl.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(s.ltr(report.canonicalUrl)),
-                    ),
+                    Text(s.ltr(report.canonicalUrl)),
                   if (report.riskScore != null)
                     Text(
                       '${s.riskScoreLabel}: ${s.fmtNum(report.riskScore!, fractionDigits: 3)}',
                     ),
-                  const SizedBox(height: 6),
+                  Text(
+                    '${s.confidenceSeparateLabel}: ${report.confidence != null ? s.fmtNum(report.confidence!, fractionDigits: 3) : s.unestablishedConfidenceLabel}',
+                  ),
+                  const SizedBox(height: 4),
                   Text('${s.explanationLabel}: ${s.formatUrlExplanation(report)}'),
                   if (report.indicators.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 8),
@@ -859,6 +867,94 @@ class UrlProtectionSection extends StatelessWidget {
   }
 }
 
+/// Reusable Hybrid URL decision & stage disclosure card enforcing `UNKNOWN != SAFE` styling.
+class _UrlHybridSummaryBanner extends StatelessWidget {
+  const _UrlHybridSummaryBanner({
+    required this.report,
+    required this.strings,
+  });
+
+  final UrlInspectionReport report;
+  final AegisStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isIncomplete = !report.redirectAnalysisComplete ||
+        report.onlineStatus == OnlineInspectionStatus.unavailable ||
+        report.onlineStatus == OnlineInspectionStatus.inconclusive;
+
+    // Never display a green SAFE indicator or styling when decision is UNKNOWN.
+    final Color bgColor;
+    final IconData iconData;
+    switch (report.decision) {
+      case UrlDecisionState.safe:
+        bgColor = Colors.teal.withValues(alpha: 0.14);
+        iconData = Icons.verified_user_outlined;
+      case UrlDecisionState.suspicious:
+        bgColor = scheme.secondaryContainer;
+        iconData = Icons.warning_amber_rounded;
+      case UrlDecisionState.malicious:
+        bgColor = scheme.errorContainer;
+        iconData = Icons.gpp_bad_outlined;
+      case UrlDecisionState.unknown:
+        bgColor = scheme.surfaceContainerHighest;
+        iconData = Icons.help_outline;
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(iconData, size: 20),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${strings.finalDecisionLabel}: ${strings.urlDecisionLabel(report.decision)}',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          if (report.localInspectionComplete)
+            Text(
+              '• ${strings.localInspectionDoneLabel} (${strings.urlDecisionLabel(report.localDecision)})',
+            ),
+          Text(
+            '• ${strings.onlineInspectionLabel}: ${strings.onlineStatusLabel(report)}',
+          ),
+          if (isIncomplete && !report.isOnlineInspectionInProgress)
+            Text(
+              '• ${strings.incompleteInspectionNotice}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          if (report.decision == UrlDecisionState.unknown)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                strings.unknownNotSafeNotice,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Dedicated CONFIRM Warning & Link Confirmation Screen (default action: Go Back / Block).
 class UrlConfirmationScreen extends StatelessWidget {
   const UrlConfirmationScreen({
@@ -961,6 +1057,13 @@ class UrlConfirmationScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    const SizedBox(height: 12),
+                    _UrlHybridSummaryBanner(report: report, strings: s),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${s.confidenceSeparateLabel}: ${report.confidence != null ? s.fmtNum(report.confidence!, fractionDigits: 3) : s.unestablishedConfidenceLabel}',
+                    ),
+                    const Divider(height: 18),
                     Text(
                       '${s.originalUrlLabel}: ${s.ltr(report.originalUrl.isNotEmpty ? report.originalUrl : report.canonicalUrl)}',
                     ),
@@ -995,8 +1098,30 @@ class UrlConfirmationScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 8),
                     Text('${s.explanationLabel}: ${s.formatUrlExplanation(report)}'),
+                    if (report.reasonParams['brand'] != null &&
+                        report.reasonParams['brand'].toString().isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 6),
+                      Text(
+                        '${s.impersonatedBrandLabel}: ${s.ltr(report.reasonParams['brand'].toString())}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ],
                     if (report.indicators.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
+                      Text(
+                        s.riskReasonsTitle,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      for (final String ind in report.indicators)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Text('• ${s.indicatorLabel(ind)}'),
+                        ),
+                      const SizedBox(height: 6),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,

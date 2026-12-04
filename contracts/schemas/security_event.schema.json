@@ -84,6 +84,7 @@
         "PASSED",
         "FAILED",
         "EXPIRED",
+        "SAFE",
         "BENIGN",
         "SUSPICIOUS",
         "MALICIOUS",

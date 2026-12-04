@@ -214,20 +214,54 @@ components:
       properties:
         url: { type: string, maxLength: 2048 }
         allow_sandbox_fetch: { type: boolean, default: false }
+        correlation_id: { type: ["string", "null"] }
+        local_decision:
+          type: ["string", "null"]
+          enum: [SAFE, SUSPICIOUS, MALICIOUS, UNKNOWN, null]
+        local_risk_score: { type: ["number", "null"], minimum: 0.0, maximum: 1.0 }
+        local_indicators:
+          type: array
+          items: { type: string }
     UrlInspectResponse:
       type: object
-      required: [canonical_url, status, risk_score, indicators, redirect_chain, explanation]
+      required:
+        - canonical_url
+        - status
+        - decision
+        - risk_score
+        - reason_code
+        - online_status
+        - inspection_source
+        - inspected_at_utc
+        - indicators
+        - redirect_chain
+        - explanation
       properties:
         canonical_url: { type: string }
-        status: { type: string, enum: [BENIGN, SUSPICIOUS, MALICIOUS, BLOCKED, UNKNOWN] }
+        status: { type: string, enum: [SAFE, BENIGN, SUSPICIOUS, MALICIOUS, BLOCKED, UNKNOWN] }
+        decision: { type: string, enum: [SAFE, SUSPICIOUS, MALICIOUS, UNKNOWN] }
         risk_score: { type: ["number", "null"] }
+        confidence: { type: ["number", "null"] }
+        reason_code: { type: string }
+        online_status: { type: string, enum: [not_checked, inconclusive, unavailable, checked] }
+        inspection_source: { type: string }
+        inspected_at_utc: { type: string, format: date-time }
         indicators:
           type: array
           items: { type: string }
         redirect_chain:
           type: array
           items: { type: string }
+        provider_statuses:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        redirect_loop_detected: { type: boolean }
+        cache_hit: { type: boolean }
         explanation: { type: string }
+        auto_open_permitted: { type: boolean }
+        recommended_ui_action: { type: string }
     SecurityEvent:
       $ref: "../schemas/security_event.schema.json"
     FusionDecision:

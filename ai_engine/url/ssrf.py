@@ -6,9 +6,14 @@ from dataclasses import dataclass
 from enum import StrEnum
 import ipaddress
 import socket
-from typing import Protocol
+import ssl
+from typing import Any, Iterable, Protocol
 
-from ai_engine.url.parser import ALLOWED_SCHEMES, ParsedUrl
+import httpcore
+from httpcore._backends.sync import SyncStream
+import httpx
+
+from ai_engine.url.parser import ALLOWED_SCHEMES, ParsedUrl, parse_and_canonicalize_url
 
 _BLOCKED_METADATA_HOSTS: frozenset[str] = frozenset(
     {
@@ -184,3 +189,256 @@ class SsrfGuard:
             self.validate_ip(ip, target=parsed.canonical_url) for ip in raw_ips
         )
         return SsrfValidationResult(hostname=host, resolved_ips=validated_ips)
+
+
+def _unwrap_ip_address(
+    ip_str: str,
+) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    """Parse an IP string (stripping brackets/zone IDs) and unwrap ::ffff: v4-mapped."""
+    clean = ip_str.strip("[]").split("%", 1)[0]
+    ip_obj = ipaddress.ip_address(clean)
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        return ip_obj.ipv4_mapped
+    return ip_obj
+
+
+class PinnedSsrfNetworkBackend(httpcore.SyncBackend):
+    """Network backend pinning TCP sockets to a single pre-validated IP (SEC-01)."""
+
+    def __init__(
+        self,
+        *,
+        expected_host: str,
+        pinned_ip: str,
+        ssrf_guard: SsrfGuard,
+        inner_backend: httpcore.NetworkBackend | None = None,
+    ) -> None:
+        super().__init__()
+        self._expected_host = expected_host.strip("[]").lower()
+        self._pinned_ip = ssrf_guard.validate_ip(pinned_ip, target=expected_host)
+        self._ssrf_guard = ssrf_guard
+        self._inner_backend = inner_backend
+        self.connected_endpoints: list[tuple[str, int]] = []
+
+    def connect_unix_socket(
+        self,
+        path: str,
+        timeout: float | None = None,
+        socket_options: Iterable[Any] | None = None,
+    ) -> httpcore.NetworkStream:
+        raise SsrfBlockedError(
+            SsrfBlockReason.UNSAFE_SCHEME,
+            f"Blocked Unix socket connection '{path}' in pinned SSRF backend.",
+            target=path,
+        )
+
+    def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Iterable[Any] | None = None,
+    ) -> httpcore.NetworkStream:
+        target = f"{host}:{port}"
+        normalized_host = host.strip("[]").lower()
+        if normalized_host != self._expected_host:
+            raise SsrfBlockedError(
+                SsrfBlockReason.BLOCKED_HOSTNAME,
+                (
+                    f"Blocked unpinned connection target '{host}' "
+                    f"(expected '{self._expected_host}')."
+                ),
+                target=target,
+            )
+
+        safe_ip = self._ssrf_guard.validate_ip(self._pinned_ip, target=target)
+        ip_obj = _unwrap_ip_address(safe_ip)
+        canonical_ip = str(ip_obj)
+        family = socket.AF_INET6 if ip_obj.version == 6 else socket.AF_INET
+        # Validate pure numeric address encoding so OS DNS cannot be invoked.
+        socket.inet_pton(family, canonical_ip)
+
+        self.connected_endpoints.append((canonical_ip, port))
+
+        if self._inner_backend is not None:
+            stream = self._inner_backend.connect_tcp(
+                host=canonical_ip,
+                port=port,
+                timeout=timeout,
+                local_address=local_address,
+                socket_options=socket_options,
+            )
+            self._verify_stream_peer(stream, ip_obj, target)
+            return stream
+
+        sock: socket.socket | None = None
+        try:
+            sock = socket.socket(family, socket.SOCK_STREAM)
+            if timeout is not None:
+                sock.settimeout(timeout)
+            if local_address is not None:
+                sock.bind((local_address, 0))
+            for option in socket_options or ():
+                sock.setsockopt(*option)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            connect_addr: tuple[Any, ...] = (
+                (canonical_ip, port, 0, 0)
+                if family == socket.AF_INET6
+                else (canonical_ip, port)
+            )
+            sock.connect(connect_addr)
+            peer_raw = sock.getpeername()
+            self._verify_peer_address(str(peer_raw[0]), ip_obj, target)
+            return SyncStream(sock)
+        except SsrfBlockedError:
+            if sock is not None:
+                sock.close()
+            raise
+        except socket.timeout as exc:
+            if sock is not None:
+                sock.close()
+            raise httpcore.ConnectTimeout(str(exc)) from exc
+        except OSError as exc:
+            if sock is not None:
+                sock.close()
+            raise httpcore.ConnectError(str(exc)) from exc
+
+    def _verify_peer_address(
+        self,
+        peer_ip_raw: str,
+        expected_ip: ipaddress.IPv4Address | ipaddress.IPv6Address,
+        target: str,
+    ) -> None:
+        safe_peer = self._ssrf_guard.validate_ip(
+            peer_ip_raw.strip("[]").split("%", 1)[0], target=target
+        )
+        if _unwrap_ip_address(safe_peer) != expected_ip:
+            raise SsrfBlockedError(
+                SsrfBlockReason.BLOCKED_HOSTNAME,
+                f"Connected peer IP {safe_peer} does not match pinned IP {expected_ip}.",
+                target=target,
+            )
+
+    def _verify_stream_peer(
+        self,
+        stream: httpcore.NetworkStream,
+        expected_ip: ipaddress.IPv4Address | ipaddress.IPv6Address,
+        target: str,
+    ) -> None:
+        peer_addr = stream.get_extra_info("server_addr")
+        if not isinstance(peer_addr, tuple) or not peer_addr:
+            sock = stream.get_extra_info("socket")
+            if sock is not None and hasattr(sock, "getpeername"):
+                peer_addr = sock.getpeername()
+        if not isinstance(peer_addr, tuple) or not peer_addr:
+            stream.close()
+            raise SsrfBlockedError(
+                SsrfBlockReason.DNS_RESOLUTION_FAILED,
+                "Pinned transport could not verify connected peer IP (fail-closed).",
+                target=target,
+            )
+        try:
+            self._verify_peer_address(str(peer_addr[0]), expected_ip, target)
+        except Exception:
+            stream.close()
+            raise
+
+
+class PinnedSsrfTransport(httpx.HTTPTransport):
+    """httpx transport pinning connections to a validated IP with TLS SNI preserved."""
+
+    def __init__(
+        self,
+        *,
+        expected_host: str,
+        pinned_ip: str,
+        ssrf_guard: SsrfGuard | None = None,
+        verify: ssl.SSLContext | str | bool = True,
+        network_backend: httpcore.NetworkBackend | None = None,
+    ) -> None:
+        super().__init__(
+            verify=verify,
+            trust_env=False,
+            proxy=None,
+            http1=True,
+            http2=False,
+            limits=httpx.Limits(max_connections=4, max_keepalive_connections=0),
+        )
+        guard = ssrf_guard or SsrfGuard()
+        self._expected_host = expected_host.strip("[]").lower()
+        self._backend = PinnedSsrfNetworkBackend(
+            expected_host=self._expected_host,
+            pinned_ip=pinned_ip,
+            ssrf_guard=guard,
+            inner_backend=network_backend,
+        )
+        ssl_context = (
+            verify
+            if isinstance(verify, ssl.SSLContext)
+            else httpx.create_ssl_context(verify=verify, trust_env=False)
+        )
+        self._pool.close()
+        self._pool = httpcore.ConnectionPool(
+            ssl_context=ssl_context,
+            max_connections=4,
+            max_keepalive_connections=0,
+            http1=True,
+            http2=False,
+            network_backend=self._backend,
+        )
+
+    @property
+    def network_backend(self) -> PinnedSsrfNetworkBackend:
+        return self._backend
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        req_host = request.url.host.strip("[]").lower()
+        if request.url.scheme not in ("http", "https") or req_host != self._expected_host:
+            raise SsrfBlockedError(
+                SsrfBlockReason.BLOCKED_HOSTNAME,
+                f"Blocked request to unpinned URL host '{request.url.host}'.",
+                target=str(request.url),
+            )
+        return super().handle_request(request)
+
+
+def create_pinned_httpx_client(
+    *,
+    url: str,
+    pinned_ip: str,
+    ssrf_guard: SsrfGuard | None = None,
+    timeout_seconds: float = 5.0,
+    verify: ssl.SSLContext | str | bool = True,
+    network_backend: httpcore.NetworkBackend | None = None,
+) -> httpx.Client:
+    """Create a redirect-disabled httpx.Client bound to a pre-validated IP."""
+    guard = ssrf_guard or SsrfGuard()
+    parsed = parse_and_canonicalize_url(url)
+    guard.validate_parsed_url(parsed, resolve_dns=False)
+    safe_pinned = guard.validate_ip(pinned_ip, target=parsed.canonical_url)
+
+    if parsed.is_ip_literal and parsed.normalized_ip_literal is not None:
+        safe_literal = guard.validate_ip(
+            parsed.normalized_ip_literal, target=parsed.canonical_url
+        )
+        if _unwrap_ip_address(safe_literal) != _unwrap_ip_address(safe_pinned):
+            raise SsrfBlockedError(
+                SsrfBlockReason.BLOCKED_HOSTNAME,
+                f"URL IP literal {safe_literal} does not match pinned IP {safe_pinned}.",
+                target=parsed.canonical_url,
+            )
+
+    transport = PinnedSsrfTransport(
+        expected_host=parsed.ascii_host,
+        pinned_ip=safe_pinned,
+        ssrf_guard=guard,
+        verify=verify,
+        network_backend=network_backend,
+    )
+    return httpx.Client(
+        follow_redirects=False,
+        timeout=timeout_seconds,
+        trust_env=False,
+        transport=transport,
+    )

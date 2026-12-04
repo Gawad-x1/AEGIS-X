@@ -1,6 +1,13 @@
 """AEGIS-X URL Intelligence and SSRF-Safe Inspection package (Phase 6: AX-601..AX-609)."""
 
 from ai_engine.url.classifier import UrlClassifierConfig, UrlLexicalClassifier
+from ai_engine.url.decision import (
+    HybridUrlFusionOutcome,
+    HybridUrlRiskDecisionEngine,
+    LocalUrlEvidence,
+    OnlineUrlEvidence,
+    UrlInspectionCache,
+)
 from ai_engine.url.features import UrlLexicalFeatures, extract_lexical_features
 from ai_engine.url.inspector import SmartURLInspector
 from ai_engine.url.parser import (
@@ -43,9 +50,14 @@ __all__ = [
     "DnsResolver",
     "HttpHopResponse",
     "HttpTransport",
+    "HybridUrlFusionOutcome",
+    "HybridUrlRiskDecisionEngine",
     "LinkUserAction",
     "LocalThreatFeedAdapter",
+    "LocalUrlEvidence",
+    "OnlineUrlEvidence",
     "OpenPhishFeedAdapter",
+    "UrlInspectionCache",
     "ParsedUrl",
     "RedirectHop",
     "RedirectResolutionConfig",

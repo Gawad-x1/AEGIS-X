@@ -103,6 +103,7 @@ def test_dns_rebinding_and_ssrf_redirect_targets_never_fetched() -> None:
         ssrf_guard=ssrf,
         transport=transport,
         config=RedirectResolutionConfig(max_redirects=5),
+        allow_test_transport=True,
     )
     inspector = SmartURLInspector(ssrf_guard=ssrf, resolver=resolver)
     assert isinstance(inspector, UrlInspector)
@@ -158,7 +159,9 @@ def test_shortlink_expansion_apk_mime_blocking_and_threat_intel_provenance() -> 
     intel = CompositeThreatIntel([feed, _FailingAdapter()])  # type: ignore[list-item]
 
     ssrf = SsrfGuard(dns_resolver=dns)
-    resolver = SafeRedirectResolver(ssrf_guard=ssrf, transport=transport)
+    resolver = SafeRedirectResolver(
+        ssrf_guard=ssrf, transport=transport, allow_test_transport=True
+    )
     inspector = SmartURLInspector(ssrf_guard=ssrf, resolver=resolver, threat_intel=intel)
 
     res = inspector.inspect("https://bit.ly/app", allow_sandbox_fetch=True)

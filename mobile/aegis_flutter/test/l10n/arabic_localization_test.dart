@@ -154,7 +154,11 @@ void main() {
     await tester.tap(find.text('URL Scanner'));
     await tester.pumpAndSettle();
     expect(find.text('Status: MALICIOUS'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -350));
+    await tester.scrollUntilVisible(
+      find.textContaining('CRITICAL'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('CRITICAL'), findsAtLeastNWidgets(1));
   });

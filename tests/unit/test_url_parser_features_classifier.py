@@ -7,9 +7,12 @@ from pathlib import Path
 
 import pytest
 
+from ai_engine.contracts import UrlDecisionState
 from ai_engine.fusion.schemas import EventStatus
 from ai_engine.url import (
+    CompositeThreatIntel,
     LinkUserAction,
+    LocalThreatFeedAdapter,
     SmartURLInspector,
     UrlLexicalClassifier,
     UrlParseError,
@@ -73,10 +76,30 @@ def test_classifier_does_not_flag_long_https_login_bank_urls_as_malicious() -> N
     assert score.risk_score < clf.config.suspicious_threshold
 
     res = inspector.inspect(benign_long_url, allow_sandbox_fetch=False)
-    assert res.status == EventStatus.BENIGN
+    # Without explicit allowlist or online verification, offline URLs stay UNKNOWN (never SAFE/MALICIOUS)
+    assert res.status == EventStatus.UNKNOWN
+    assert res.decision == UrlDecisionState.UNKNOWN
     assert res.indicators == ()
 
-    gate_benign = evaluate_link_open_policy(res)
+    gate_unknown = evaluate_link_open_policy(res)
+    assert gate_unknown.auto_open_permitted is False
+    assert gate_unknown.labelled_safe is False
+
+    # With verified allowlist policy evidence, official long login/bank URL resolves SAFE/BENIGN
+    allowlist_inspector = SmartURLInspector(
+        threat_intel=CompositeThreatIntel(
+            [
+                LocalThreatFeedAdapter(
+                    source_name="verified_allowlist",
+                    benign_domains={"chase.com"},
+                )
+            ]
+        )
+    )
+    res_safe = allowlist_inspector.inspect(benign_long_url, allow_sandbox_fetch=False)
+    assert res_safe.status == EventStatus.BENIGN
+    assert res_safe.decision == UrlDecisionState.SAFE
+    gate_benign = evaluate_link_open_policy(res_safe)
     assert gate_benign.auto_open_permitted is False
     assert gate_benign.user_action == LinkUserAction.OPEN_ALLOWED_WITH_CONFIRMATION
 

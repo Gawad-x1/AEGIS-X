@@ -78,6 +78,7 @@ class EventStatus(StrEnum):
     PASSED = "PASSED"
     FAILED = "FAILED"
     EXPIRED = "EXPIRED"
+    SAFE = "SAFE"
     BENIGN = "BENIGN"
     SUSPICIOUS = "SUSPICIOUS"
     MALICIOUS = "MALICIOUS"

@@ -21,6 +21,10 @@ This plan validates **Link Interception (`ACTION_SEND`, `ACTION_VIEW`) + Android
   - Bounded SSRF-guarded redirect resolution (`302 -> 127.0.0.1` caught safely)
   - Domain-only VPN evidence (`UrlAnalysisScope.domainOnly`, `DOMAIN_ONLY_INSPECTION`)
   - Risk tiers (`SAFE`, `SUSPICIOUS`, `HIGH_RISK`, `UNKNOWN`, `ERROR`) + `LocalRiskFusionRepository` integration
+- `test/data/hybrid_url_intelligence_test.dart` & Python `tests/unit/test_hybrid_url_intelligence.py` (`contracts/fixtures/url_hybrid_decision_fixtures.json`):
+  - Enforces 4 canonical decision states (`SAFE`, `SUSPICIOUS`, `MALICIOUS`, `UNKNOWN`) and strict `UNKNOWN != SAFE` invariant
+  - Tests offline local `SAFE`/`SUSPICIOUS`/`MALICIOUS`/`UNKNOWN`, online confirmation & escalation, network timeouts preserving local results, threat-intel outage (`LOOKUP_FAILED`), empty reputation (`inconclusive` != `SAFE`), redirect loops (`REDIRECT_LOOP_DETECTED`), DNS rebinding SSRF redirect blocks, conflicting local/online evidence, and confidence separation
+  - Widget verification confirming non-blocking preliminary local update, explicit local/online/incomplete status badges, and non-green `UNKNOWN` warning in EN (LTR) & AR (RTL)
 - Existing regression suites:
   - `test/data/url_classifier_test.dart`
   - `test/application/fusion_and_url_paths_test.dart`

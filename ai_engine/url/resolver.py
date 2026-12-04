@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import ssl
 from typing import Protocol
 from urllib.parse import urljoin
 
+import httpcore
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from ai_engine.url.parser import ParsedUrl, UrlParseError, parse_and_canonicalize_url
-from ai_engine.url.ssrf import SsrfBlockedError, SsrfGuard
+from ai_engine.url.ssrf import (
+    SsrfBlockedError,
+    SsrfGuard,
+    create_pinned_httpx_client,
+)
 
 _BLOCKED_EXECUTABLE_MIME_TYPES: frozenset[str] = frozenset(
     {
@@ -68,6 +74,17 @@ class HttpTransport(Protocol):
 class HttpxPinnedTransport:
     """Safe httpx transport disabling automatic redirects and pinning validated IP."""
 
+    def __init__(
+        self,
+        *,
+        ssrf_guard: SsrfGuard | None = None,
+        verify: ssl.SSLContext | str | bool = True,
+        network_backend: httpcore.NetworkBackend | None = None,
+    ) -> None:
+        self._ssrf = ssrf_guard or SsrfGuard()
+        self._verify = verify
+        self._network_backend = network_backend
+
     def fetch_hop(
         self,
         *,
@@ -76,8 +93,14 @@ class HttpxPinnedTransport:
         timeout_seconds: float,
         max_content_bytes: int,
     ) -> HttpHopResponse:
-        del pinned_ip  # httpx connects to URL after SsrfGuard DNS validation; no auto-redirects.
-        with httpx.Client(follow_redirects=False, timeout=timeout_seconds) as client:
+        with create_pinned_httpx_client(
+            url=url,
+            pinned_ip=pinned_ip,
+            ssrf_guard=self._ssrf,
+            timeout_seconds=timeout_seconds,
+            verify=self._verify,
+            network_backend=self._network_backend,
+        ) as client:
             with client.stream("GET", url) as resp:
                 headers = {k.lower(): v for k, v in resp.headers.items()}
                 content_len = 0
@@ -115,6 +138,7 @@ class RedirectResolutionResult:
     unsupported_mime_type: str | None
     truncated_max_redirects: bool
     fetch_error: str | None
+    redirect_loop_detected: bool = False
 
 
 class SafeRedirectResolver:
@@ -126,9 +150,20 @@ class SafeRedirectResolver:
         ssrf_guard: SsrfGuard | None = None,
         transport: HttpTransport | None = None,
         config: RedirectResolutionConfig | None = None,
+        allow_test_transport: bool = False,
     ) -> None:
         self._ssrf = ssrf_guard or SsrfGuard()
-        self._transport = transport or HttpxPinnedTransport()
+        if transport is not None and not allow_test_transport:
+            if not (
+                isinstance(transport, HttpxPinnedTransport)
+                and type(transport).fetch_hop is HttpxPinnedTransport.fetch_hop
+            ):
+                raise TypeError(
+                    "SafeRedirectResolver requires HttpxPinnedTransport in production; "
+                    "custom HttpTransport injection requires allow_test_transport=True."
+                )
+        self._allow_test_transport = allow_test_transport
+        self._transport = transport or HttpxPinnedTransport(ssrf_guard=self._ssrf)
         self._config = config or RedirectResolutionConfig()
 
     def resolve(self, initial_parsed: ParsedUrl) -> RedirectResolutionResult:
@@ -162,12 +197,39 @@ class SafeRedirectResolver:
                 )
 
             pinned_ip = ssrf_res.resolved_ips[0]
+            if not self._allow_test_transport and not (
+                isinstance(self._transport, HttpxPinnedTransport)
+                and type(self._transport).fetch_hop is HttpxPinnedTransport.fetch_hop
+            ):
+                raise TypeError(
+                    "SafeRedirectResolver blocked unpinned transport execution."
+                )
             try:
                 resp = self._transport.fetch_hop(
                     url=current.canonical_url,
                     pinned_ip=pinned_ip,
                     timeout_seconds=self._config.timeout_seconds,
                     max_content_bytes=self._config.max_content_bytes,
+                )
+            except SsrfBlockedError as exc:
+                hops.append(
+                    RedirectHop(
+                        url=current.canonical_url,
+                        status_code=None,
+                        resolved_ip=pinned_ip,
+                        mime_type=None,
+                    )
+                )
+                return RedirectResolutionResult(
+                    final_parsed=None,
+                    redirect_chain=tuple(hops),
+                    blocked_by_ssrf=True,
+                    block_reason=f"{exc.reason.value}: {exc.message}",
+                    executable_payload_detected=False,
+                    content_limit_exceeded=False,
+                    unsupported_mime_type=None,
+                    truncated_max_redirects=False,
+                    fetch_error=None,
                 )
             except Exception as exc:
                 hops.append(
@@ -282,6 +344,7 @@ class SafeRedirectResolver:
                     unsupported_mime_type=None,
                     truncated_max_redirects=True,
                     fetch_error="Redirect loop detected.",
+                    redirect_loop_detected=True,
                 )
             current = next_parsed
 

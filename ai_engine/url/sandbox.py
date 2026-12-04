@@ -4,13 +4,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import re
+import ssl
 from typing import Protocol, runtime_checkable
 
+import httpcore
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from ai_engine.url.parser import ParsedUrl
-from ai_engine.url.ssrf import SsrfBlockedError, SsrfGuard
+from ai_engine.url.ssrf import (
+    SsrfBlockReason,
+    SsrfBlockedError,
+    SsrfGuard,
+    create_pinned_httpx_client,
+)
 
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 _PASSWORD_INPUT_RE = re.compile(
@@ -98,20 +105,44 @@ class BoundedHttpSandbox:
         ssrf_guard: SsrfGuard | None = None,
         policy: SandboxInspectionPolicy | None = None,
         transport: httpx.BaseTransport | None = None,
+        verify: ssl.SSLContext | str | bool = True,
+        network_backend: httpcore.NetworkBackend | None = None,
     ) -> None:
+        if transport is not None and not isinstance(transport, httpx.MockTransport):
+            raise TypeError(
+                "BoundedHttpSandbox only permits httpx.MockTransport for injected transports; "
+                "live network inspection must use create_pinned_httpx_client."
+            )
         self._ssrf = ssrf_guard or SsrfGuard()
         self._policy = policy or SandboxInspectionPolicy()
         self._transport = transport
+        self._verify = verify
+        self._network_backend = network_backend
 
     @property
     def policy(self) -> SandboxInspectionPolicy:
         return self._policy
 
     def inspect_in_sandbox(self, parsed_url: ParsedUrl) -> SandboxInspectionResult:
+        if self._transport is not None and not isinstance(
+            self._transport, httpx.MockTransport
+        ):
+            raise TypeError(
+                "BoundedHttpSandbox cannot execute non-mock injected transports."
+            )
         try:
-            self._ssrf.validate_parsed_url(
+            ssrf_res = self._ssrf.validate_parsed_url(
                 parsed_url, resolve_dns=(self._transport is None)
             )
+            pinned_ip: str | None = None
+            if self._transport is None:
+                if not ssrf_res.resolved_ips:
+                    raise SsrfBlockedError(
+                        SsrfBlockReason.DNS_RESOLUTION_FAILED,
+                        f"No validated IP available for '{parsed_url.ascii_host}'.",
+                        target=parsed_url.canonical_url,
+                    )
+                pinned_ip = ssrf_res.resolved_ips[0]
         except SsrfBlockedError as exc:
             return SandboxInspectionResult(
                 executed_in_sandbox=False,
@@ -127,11 +158,24 @@ class BoundedHttpSandbox:
         content_type = ""
         content_disp = ""
         try:
-            with httpx.Client(
-                timeout=self._policy.timeout_seconds,
-                follow_redirects=False,
-                transport=self._transport,
-            ) as client:
+            client = (
+                httpx.Client(
+                    timeout=self._policy.timeout_seconds,
+                    follow_redirects=False,
+                    trust_env=False,
+                    transport=self._transport,
+                )
+                if self._transport is not None
+                else create_pinned_httpx_client(
+                    url=parsed_url.canonical_url,
+                    pinned_ip=pinned_ip or "",
+                    ssrf_guard=self._ssrf,
+                    timeout_seconds=self._policy.timeout_seconds,
+                    verify=self._verify,
+                    network_backend=self._network_backend,
+                )
+            )
+            with client:
                 with client.stream("GET", parsed_url.canonical_url) as resp:
                     content_type = resp.headers.get("content-type", "").lower()
                     content_disp = resp.headers.get("content-disposition", "").lower()
@@ -141,6 +185,15 @@ class BoundedHttpSandbox:
                             indicators.append("SANDBOX_CONTENT_TRUNCATED")
                             break
                         raw_chunks.extend(chunk[:remaining])
+        except SsrfBlockedError as exc:
+            return SandboxInspectionResult(
+                executed_in_sandbox=False,
+                available=True,
+                indicators=(f"SSRF_BLOCKED:{exc.reason.value}",),
+                page_title_redacted=None,
+                form_password_field_detected=False,
+                notes=exc.message,
+            )
         except Exception as exc:
             return SandboxInspectionResult(
                 executed_in_sandbox=True,

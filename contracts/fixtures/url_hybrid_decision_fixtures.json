@@ -1,0 +1,291 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Shared Hybrid URL Intelligence decision-engine contract fixtures tested by both Python (pytest) and Flutter/Dart (flutter test).",
+  "fusion_cases": [
+    {
+      "id": "offline_local_safe_allowlisted",
+      "scenario": "Offline allowlisted domain meeting local policy requirements",
+      "local": {
+        "decision": "SAFE",
+        "risk_score": 0.08,
+        "confidence": 0.85,
+        "indicators": ["THREAT_INTEL_ALLOWLIST:local"],
+        "allowlist_verified": true,
+        "reason_code": "URL_ALLOWLIST_VERIFIED"
+      },
+      "online": {
+        "status": "not_checked"
+      },
+      "expected_decision": "SAFE",
+      "expected_online_status": "not_checked"
+    },
+    {
+      "id": "offline_local_unknown_unverified",
+      "scenario": "Offline unverified domain with no threat match remains UNKNOWN (never SAFE)",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.12,
+        "confidence": null,
+        "indicators": [],
+        "allowlist_verified": false,
+        "reason_code": "URL_ML_UNVERIFIED"
+      },
+      "online": {
+        "status": "not_checked"
+      },
+      "expected_decision": "UNKNOWN",
+      "expected_online_status": "not_checked"
+    },
+    {
+      "id": "offline_local_suspicious_typosquat",
+      "scenario": "Offline brand typosquatting stays SUSPICIOUS",
+      "local": {
+        "decision": "SUSPICIOUS",
+        "risk_score": 0.55,
+        "confidence": 0.55,
+        "indicators": ["BRAND_LOOKALIKE:paypal", "TYPOSQUAT_SUBSTITUTION"],
+        "reason_code": "URL_BRAND_TYPOSQUAT"
+      },
+      "online": {
+        "status": "not_checked"
+      },
+      "expected_decision": "SUSPICIOUS",
+      "expected_online_status": "not_checked"
+    },
+    {
+      "id": "offline_local_malicious_homoglyph",
+      "scenario": "Offline Punycode homoglyph brand impersonation stays MALICIOUS",
+      "local": {
+        "decision": "MALICIOUS",
+        "risk_score": 0.94,
+        "confidence": 0.94,
+        "indicators": ["BRAND_LOOKALIKE:apple", "HOMOGLYPH_BRAND_IMPERSONATION"],
+        "reason_code": "URL_HOMOGLYPH_BRAND_SPOOF"
+      },
+      "online": {
+        "status": "not_checked"
+      },
+      "expected_decision": "MALICIOUS",
+      "expected_online_status": "not_checked"
+    },
+    {
+      "id": "online_confirms_unknown_to_safe_with_allowlist",
+      "scenario": "Online allowlist + clean redirect/sandbox upgrades UNKNOWN to SAFE",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.10,
+        "confidence": null,
+        "indicators": []
+      },
+      "online": {
+        "status": "checked",
+        "decision": "SAFE",
+        "risk_score": 0.05,
+        "confidence": 0.95,
+        "threat_intel_clean": true
+      },
+      "expected_decision": "SAFE",
+      "expected_online_status": "checked"
+    },
+    {
+      "id": "online_empty_reputation_never_safe",
+      "scenario": "Empty online threat reputation (absence of threat hits) preserves UNKNOWN",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.10,
+        "confidence": 0.95,
+        "indicators": []
+      },
+      "online": {
+        "status": "inconclusive",
+        "decision": "UNKNOWN",
+        "risk_score": 0.08,
+        "threat_intel_clean": false
+      },
+      "expected_decision": "UNKNOWN",
+      "expected_online_status": "inconclusive"
+    },
+    {
+      "id": "online_timeout_preserves_local_unknown",
+      "scenario": "Online timeout after local UNKNOWN preserves UNKNOWN and marks unavailable",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.14,
+        "confidence": null,
+        "indicators": []
+      },
+      "online": {
+        "status": "unavailable"
+      },
+      "expected_decision": "UNKNOWN",
+      "expected_online_status": "unavailable"
+    },
+    {
+      "id": "online_timeout_preserves_local_suspicious",
+      "scenario": "Online timeout or unavailable provider preserves local SUSPICIOUS evidence",
+      "local": {
+        "decision": "SUSPICIOUS",
+        "risk_score": 0.58,
+        "confidence": 0.58,
+        "indicators": ["BRAND_LOOKALIKE:paypal", "TYPOSQUAT_TRANSPOSITION"],
+        "reason_code": "URL_BRAND_TYPOSQUAT"
+      },
+      "online": {
+        "status": "unavailable",
+        "threat_intel_has_failure": true
+      },
+      "expected_decision": "SUSPICIOUS",
+      "expected_online_status": "unavailable"
+    },
+    {
+      "id": "online_escalates_unknown_to_malicious",
+      "scenario": "Online threat intel or credential form escalates UNKNOWN to MALICIOUS",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.12,
+        "confidence": null,
+        "indicators": []
+      },
+      "online": {
+        "status": "checked",
+        "decision": "MALICIOUS",
+        "risk_score": 0.95,
+        "confidence": 0.95,
+        "threat_intel_malicious": true,
+        "indicators": ["THREAT_INTEL_MALICIOUS:urlhaus"]
+      },
+      "expected_decision": "MALICIOUS",
+      "expected_online_status": "checked"
+    },
+    {
+      "id": "online_redirect_loop_escalates_to_suspicious",
+      "scenario": "Online redirect loop escalates clean-looking UNKNOWN to SUSPICIOUS",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.09,
+        "confidence": null,
+        "indicators": []
+      },
+      "online": {
+        "status": "checked",
+        "decision": "UNKNOWN",
+        "redirect_loop_detected": true,
+        "indicators": ["REDIRECT_LOOP_DETECTED"]
+      },
+      "expected_decision": "SUSPICIOUS",
+      "expected_online_status": "checked"
+    },
+    {
+      "id": "online_redirect_ssrf_blocks_as_malicious",
+      "scenario": "Redirect target DNS rebinding / private IP is blocked as MALICIOUS",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.08,
+        "confidence": null,
+        "indicators": []
+      },
+      "online": {
+        "status": "checked",
+        "redirect_ssrf_blocked": true,
+        "indicators": ["SSRF_REDIRECT_BLOCKED"]
+      },
+      "expected_decision": "MALICIOUS",
+      "expected_online_status": "checked"
+    },
+    {
+      "id": "conflict_local_malicious_beats_online_safe",
+      "scenario": "Strong local MALICIOUS evidence is never downgraded by online SAFE",
+      "local": {
+        "decision": "MALICIOUS",
+        "risk_score": 0.93,
+        "confidence": 0.93,
+        "indicators": ["MIXED_SCRIPT_IDN_HOMOGRAPH", "BRAND_LOOKALIKE:paypal"],
+        "reason_code": "URL_HOMOGLYPH_BRAND_SPOOF"
+      },
+      "online": {
+        "status": "checked",
+        "decision": "SAFE",
+        "risk_score": 0.05,
+        "threat_intel_clean": true
+      },
+      "expected_decision": "MALICIOUS",
+      "expected_online_status": "checked"
+    },
+    {
+      "id": "conflict_local_suspicious_never_erased_by_online_safe",
+      "scenario": "Absence of online threats or online SAFE does not erase local SUSPICIOUS",
+      "local": {
+        "decision": "SUSPICIOUS",
+        "risk_score": 0.56,
+        "confidence": 0.56,
+        "indicators": ["MISLEADING_SUBDOMAIN_IMPERSONATION", "BRAND_LOOKALIKE:paypal"],
+        "reason_code": "URL_BRAND_TYPOSQUAT"
+      },
+      "online": {
+        "status": "checked",
+        "decision": "SAFE",
+        "risk_score": 0.05,
+        "threat_intel_clean": true
+      },
+      "expected_decision": "SUSPICIOUS",
+      "expected_online_status": "checked"
+    },
+    {
+      "id": "conflict_local_safe_escalated_by_online_malicious",
+      "scenario": "Local allowlist SAFE is escalated immediately when online intel flags MALICIOUS",
+      "local": {
+        "decision": "SAFE",
+        "risk_score": 0.05,
+        "confidence": 0.90,
+        "indicators": ["THREAT_INTEL_ALLOWLIST:local"],
+        "allowlist_verified": true
+      },
+      "online": {
+        "status": "checked",
+        "decision": "MALICIOUS",
+        "risk_score": 0.96,
+        "confidence": 0.96,
+        "threat_intel_malicious": true,
+        "indicators": ["THREAT_INTEL_MALICIOUS:openphish"]
+      },
+      "expected_decision": "MALICIOUS",
+      "expected_online_status": "checked"
+    },
+    {
+      "id": "high_confidence_unknown_never_turns_safe",
+      "scenario": "Confidence is separate from state and cannot promote UNKNOWN to SAFE",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.02,
+        "confidence": 0.99,
+        "indicators": [],
+        "allowlist_verified": false
+      },
+      "online": {
+        "status": "inconclusive",
+        "decision": "UNKNOWN",
+        "confidence": 0.99,
+        "threat_intel_clean": false
+      },
+      "expected_decision": "UNKNOWN",
+      "expected_online_status": "inconclusive"
+    },
+    {
+      "id": "unsupported_scheme_never_safe",
+      "scenario": "Unsupported scheme (javascript:) is never labeled SAFE",
+      "local": {
+        "decision": "MALICIOUS",
+        "risk_score": 1.0,
+        "confidence": 1.0,
+        "indicators": ["PARSE_REJECTED:UNSUPPORTED_SCHEME"],
+        "parse_rejected": true,
+        "unsupported_scheme": true
+      },
+      "online": {
+        "status": "not_checked"
+      },
+      "expected_decision": "MALICIOUS",
+      "expected_online_status": "not_checked"
+    }
+  ]
+}

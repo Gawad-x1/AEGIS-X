@@ -31,6 +31,7 @@
 | TM-07 | Event Order / Replay Manipulation | Signals arrive out of order (`URL -> Voice` vs `Voice -> URL`) or retries flood the engine to inflate score | Sliding window keyed by `event_time_utc`, deterministic deduplication by `event_id` and evidence fingerprint, arrival-order-invariant baseline aggregation, alert cooldown | Phase 1 permutation & deduplication tests (`AX-104`, `AX-105`, `AX-109`, `AX-110`) |
 | TM-08 | High-Value Financial Fraud | Attacker tricks system with partial voice match during financial action | Policy rule: voice alone never approves high-risk financial actions; step-up OS biometric (`BiometricPrompt` / `LocalAuthentication`) or bank confirmation required | Phase 5 & Phase 8 step-up tests |
 | TM-09 | Tapjacking / Screen Leakage | Malicious app draws overlay over AEGIS-X or captures sensitive screen | Android `FLAG_SECURE` + `filterTouchesWhenObscured` on AEGIS-X views; iOS privacy screen / screen-capture notice | Phase 8 native security checks |
+| TM-10 | Offline Blindness / Fail-Open Safety Confusion | Attacker exploits offline mode, provider outage, timeout, or redirect loop to trick classifier into labelling unverified URLs `SAFE` | Official Hybrid URL Decision Engine enforces `UNKNOWN != SAFE`, separates confidence from decision state, preserves strong local `MALICIOUS`/`SUSPICIOUS` signals across online failures/conflicts, and renders non-green `UNKNOWN` UI warning | Hybrid contract tests (`url_hybrid_decision_fixtures.json`, Python/Flutter parity & UI tests) |
 
 ## 4. Explicit Platform & Research Non-Claims
 

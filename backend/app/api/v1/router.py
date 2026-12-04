@@ -18,12 +18,13 @@ from ai_engine.audio.speaker_verification import (
     EnrollmentStatus,
     VoiceEnrollmentWorkflow,
 )
+from ai_engine.contracts import UrlDecisionState
 from ai_engine.fusion import (
     EventIngestionError,
     FusionDecision,
     SecurityEvent,
 )
-from ai_engine.url import evaluate_link_open_policy
+from ai_engine.url import LocalUrlEvidence, evaluate_link_open_policy
 from backend.app.security.auth import AuthenticatedPrincipal, require_scope
 from backend.app.security.redaction import redact_sensitive_dict
 from backend.app.services.container import ServiceContainer
@@ -149,14 +150,26 @@ class UrlInspectRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2048)
     allow_sandbox_fetch: bool = False
     correlation_id: str | None = None
+    local_decision: Literal["SAFE", "SUSPICIOUS", "MALICIOUS", "UNKNOWN"] | None = None
+    local_risk_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    local_indicators: list[str] = Field(default_factory=list, max_length=32)
 
 
 class UrlInspectResponse(BaseModel):
     canonical_url: str
     status: str
+    decision: Literal["SAFE", "SUSPICIOUS", "MALICIOUS", "UNKNOWN"]
     risk_score: float | None
+    confidence: float | None = None
+    reason_code: str
+    online_status: Literal["not_checked", "inconclusive", "unavailable", "checked"]
+    inspection_source: str
+    inspected_at_utc: datetime
     indicators: list[str]
     redirect_chain: list[str]
+    provider_statuses: list[dict[str, Any]] = Field(default_factory=list)
+    redirect_loop_detected: bool = False
+    cache_hit: bool = False
     explanation: str
     auto_open_permitted: bool
     recommended_ui_action: str
@@ -567,8 +580,19 @@ async def inspect_url(
     container = _get_container(request)
     _enforce_rate_limit(container, principal)
 
+    local_ev: LocalUrlEvidence | None = None
+    if body.local_decision is not None:
+        local_ev = LocalUrlEvidence(
+            decision=UrlDecisionState(body.local_decision),
+            risk_score=body.local_risk_score,
+            confidence=None,
+            indicators=tuple(body.local_indicators),
+        )
+
     result = container.url_inspector.inspect(
-        body.url, allow_sandbox_fetch=body.allow_sandbox_fetch
+        body.url,
+        allow_sandbox_fetch=body.allow_sandbox_fetch,
+        local_evidence=local_ev,
     )
     gate = evaluate_link_open_policy(result)
 
@@ -580,15 +604,28 @@ async def inspect_url(
     container.store.record_audit(
         subject_id=principal.subject_id,
         action="inspect_url",
-        outcome=result.status.value,
-        detail={"indicator_count": len(result.indicators)},
+        outcome=result.decision.value,
+        detail={
+            "indicator_count": len(result.indicators),
+            "online_status": result.online_status.value,
+            "cache_hit": result.cache_hit,
+        },
     )
     return UrlInspectResponse(
         canonical_url=result.canonical_url,
         status=result.status.value,
+        decision=result.decision.value,
         risk_score=result.risk_score,
+        confidence=result.confidence,
+        reason_code=result.reason_code,
+        online_status=result.online_status.value,
+        inspection_source=result.inspection_source,
+        inspected_at_utc=result.timestamp_utc,
         indicators=list(result.indicators),
         redirect_chain=list(result.redirect_chain),
+        provider_statuses=list(result.provider_statuses),
+        redirect_loop_detected=result.redirect_loop_detected,
+        cache_hit=result.cache_hit,
         explanation=result.explanation,
         auto_open_permitted=gate.auto_open_permitted,
         recommended_ui_action=gate.user_action.value,

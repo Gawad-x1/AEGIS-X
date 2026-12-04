@@ -12,6 +12,7 @@ import '../data/audio_quality_analyzer.dart';
 import '../data/domain_intel.dart';
 import '../data/repositories/backend_api_client.dart';
 import '../data/url_classifier.dart';
+import '../data/url_hybrid_decision.dart';
 import '../data/url_normalizer.dart';
 import '../data/url_redirect_resolver.dart';
 import '../domain/models/fusion_decision.dart';
@@ -1089,12 +1090,17 @@ class AegisAppState {
     );
   }
 
-  /// Offline-safe URL inspection reusing PureDartUrlClassifier + AegisUrlNormalizer + LocalDomainIntelligence + LocalRiskFusionRepository.
+  /// Hybrid URL inspection: runs instant on-device classification first, notifies
+  /// listeners via [onPreliminaryReport] immediately, then runs optional bounded
+  /// cloud deep inspection and fuses both via HybridUrlRiskDecisionEngine.
   Future<UrlInspectionReport> inspectUrlLocally(
     String rawUrl, {
     UrlDetectionSource source = UrlDetectionSource.manualInput,
     bool checkRedirects = false,
     bool domainOnly = false,
+    bool allowOnlineDeepFetch = false,
+    Duration onlineTimeout = const Duration(seconds: 4),
+    void Function(UrlInspectionReport preliminaryReport)? onPreliminaryReport,
   }) async {
     _log(
       'AEGIS_URL',
@@ -1116,15 +1122,34 @@ class AegisAppState {
       String urlModelVersion = 'local-ssrf-guard-v1';
 
       if (!norm.isValid || norm.uri == null) {
+        final bool isUnsupported = norm.errorCode == 'UNSUPPORTED_SCHEME';
+        final HybridUrlFusionOutcome malformedOutcome =
+            HybridUrlRiskDecisionEngine.decide(
+          local: LocalUrlEvidence(
+            decision: isUnsupported
+                ? UrlDecisionState.malicious
+                : UrlDecisionState.unknown,
+            riskScore: 1.0,
+            confidence: 1.0,
+            indicators: <String>{...norm.indicators, 'UNSAFE_OR_MALFORMED_URL'}.toList(),
+            parseRejected: true,
+            unsupportedScheme: isUnsupported,
+            reasonCode: 'URL_UNSAFE_OR_MALFORMED',
+          ),
+        );
         report = UrlInspectionReport(
           canonicalUrl: '',
           originalUrl: candidate,
           finalUrl: '',
-          status: EventStatus.blocked,
+          status: malformedOutcome.eventStatus,
+          decision: malformedOutcome.decision,
+          localDecision: malformedOutcome.localDecision,
+          onlineStatus: OnlineInspectionStatus.notChecked,
+          inspectionSource: 'local_static',
           riskTier: norm.isBlockedSsrf ? UrlRiskTier.highRisk : UrlRiskTier.error,
-          riskScore: 1.0,
-          confidence: 1.0,
-          indicators: <String>{...norm.indicators, 'UNSAFE_OR_MALFORMED_URL'}.toList(),
+          riskScore: malformedOutcome.riskScore,
+          confidence: malformedOutcome.confidence,
+          indicators: malformedOutcome.indicators,
           redirectChain: const <String>[],
           explanation: 'URL_UNSAFE_OR_MALFORMED',
           reasonCode: 'URL_UNSAFE_OR_MALFORMED',
@@ -1136,21 +1161,36 @@ class AegisAppState {
           timestampUtc: nowUtc,
         );
       } else if (norm.isBlockedSsrf) {
+        final HybridUrlFusionOutcome ssrfOutcome =
+            HybridUrlRiskDecisionEngine.decide(
+          local: LocalUrlEvidence(
+            decision: UrlDecisionState.malicious,
+            riskScore: 1.0,
+            confidence: 1.0,
+            indicators: <String>{
+              ...norm.indicators,
+              'SSRF_PRIVATE_OR_METADATA_TARGET',
+            }.toList(),
+            ssrfBlocked: true,
+            reasonCode: 'URL_SSRF_PRIVATE_TARGET',
+          ),
+        );
         report = UrlInspectionReport(
           canonicalUrl: norm.redactedDisplayUrl,
           originalUrl: candidate,
           finalUrl: norm.redactedDisplayUrl,
-          status: EventStatus.blocked,
-          riskTier: UrlRiskTier.highRisk,
-          riskScore: 1.0,
-          confidence: 1.0,
-          indicators: <String>{
-            ...norm.indicators,
-            'SSRF_PRIVATE_OR_METADATA_TARGET',
-          }.toList(),
+          status: ssrfOutcome.eventStatus,
+          decision: ssrfOutcome.decision,
+          localDecision: ssrfOutcome.localDecision,
+          onlineStatus: OnlineInspectionStatus.notChecked,
+          inspectionSource: 'local_static',
+          riskTier: ssrfOutcome.riskTier,
+          riskScore: ssrfOutcome.riskScore,
+          confidence: ssrfOutcome.confidence,
+          indicators: ssrfOutcome.indicators,
           redirectChain: <String>[norm.redactedDisplayUrl],
-          explanation: 'URL_SSRF_PRIVATE_TARGET',
-          reasonCode: 'URL_SSRF_PRIVATE_TARGET',
+          explanation: ssrfOutcome.reasonCode,
+          reasonCode: ssrfOutcome.reasonCode,
           reasonParams: <String, Object?>{'ssrfReason': norm.ssrfReason},
           analysisScope: scope,
           detectionSource: source,
@@ -1180,6 +1220,10 @@ class AegisAppState {
               originalUrl: candidate,
               finalUrl: redirectChain.last,
               status: EventStatus.blocked,
+              decision: UrlDecisionState.malicious,
+              localDecision: UrlDecisionState.malicious,
+              onlineStatus: OnlineInspectionStatus.notChecked,
+              inspectionSource: 'local_static',
               riskTier: UrlRiskTier.highRisk,
               riskScore: 1.0,
               confidence: 1.0,
@@ -1223,171 +1267,385 @@ class AegisAppState {
           extraIndicators.add('DOMAIN_ONLY_INSPECTION');
         }
 
-        UrlInspectionReport? cloudReport;
-        if (cloudAnalysisConsent && backendApiClient != null && !domainOnly) {
-          final String? token = await _ensureBackendToken();
-          if (token != null) {
-            cloudReport = await backendApiClient!.inspectUrl(
-              bearerToken: token,
-              rawUrl: norm.redactedDisplayUrl,
-              correlationId: 'mobile-url-${nowUtc.millisecondsSinceEpoch}',
+        // Phase 1: Local Instant Inspection (runs unconditionally, even offline)
+        final DomainIntelMatch intelMatch = _domainIntel.lookup(targetHost);
+        final String redactedFinal = AegisUrlNormalizer.redactSensitiveUri(targetUri);
+        final String? rawAuthHost =
+            (targetHost == norm.host && norm.unicodeHost.isNotEmpty)
+                ? norm.unicodeHost
+                : null;
+        final UrlClassifierPrediction pred = _urlClassifier.predict(
+          targetUri,
+          redactedFinal,
+          rawAuthorityHost: rawAuthHost,
+        );
+        urlModelVersion = pred.modelVersion;
+        final bool isExec = execMimeDetected ||
+            pred.indicators.contains('EXECUTABLE_PAYLOAD_LINK');
+        final bool hasStructuralThreat = norm.mixedScriptHomograph ||
+            pred.brandLookalike.isHomoglyphBrand ||
+            pred.brandLookalike.isMixedScriptHomograph ||
+            norm.isObfuscatedIp;
+        final bool hasSubstantiveSignal = <String>{
+          ...extraIndicators,
+          ...pred.indicators,
+        }.any(
+          (String ind) =>
+              ind != 'SUSPICIOUS_LEXICAL_TOKENS' &&
+              ind != 'IDN_PUNYCODE_DOMAIN' &&
+              ind != 'ML_URL_LEXICAL_THRESHOLD_EXCEEDED',
+        );
+
+        final bool isOfficialCleanDomain =
+            pred.brandLookalike.isOfficialBrand &&
+                !isExec &&
+                !hasStructuralThreat &&
+                !hasSubstantiveSignal;
+
+        final bool hasHostDigits =
+            targetHost.codeUnits.any((int c) => c >= 48 && c <= 57);
+        final int regHyphens = '-'.allMatches(targetHost.split('.').first).length;
+        final bool isLexicalKeywordOnlyHttps = targetUri.scheme == 'https' &&
+            !norm.isShortenedUrl &&
+            !hasSubstantiveSignal &&
+            !pred.brandLookalike.detected &&
+            !hasHostDigits &&
+            regHyphens <= 1 &&
+            !targetHost.endsWith('.invalid');
+
+        final List<String> allLocalIndicators =
+            (isOfficialCleanDomain || isLexicalKeywordOnlyHttps)
+                ? <String>[]
+                : <String>{
+                    ...extraIndicators,
+                    for (final String ind in pred.indicators)
+                      if ((ind != 'SUSPICIOUS_LEXICAL_TOKENS' &&
+                              ind != 'ML_URL_LEXICAL_THRESHOLD_EXCEEDED') ||
+                          hasSubstantiveSignal ||
+                          pred.exceedsThreshold)
+                        ind,
+                    if (intelMatch.isMalicious) 'THREAT_INTEL_DOMAIN_MATCH',
+                  }.toList();
+
+        final UrlDecisionState localDecision;
+        final double localScore;
+        final double? localConfidence;
+        final String localReasonCode;
+        final bool localAllowlist = intelMatch.isAllowlistedClean;
+
+        if (intelMatch.isMalicious) {
+          localDecision = UrlDecisionState.malicious;
+          localScore = math.max(pred.probability, 0.92);
+          localConfidence = intelMatch.confidence;
+          localReasonCode = 'URL_DOMAIN_INTEL_MATCH';
+        } else if (intelMatch.isAllowlistedClean) {
+          localDecision = UrlDecisionState.safe;
+          localScore = pred.probability;
+          localConfidence = intelMatch.confidence;
+          localReasonCode = 'URL_ALLOWLIST_VERIFIED';
+        } else if (isOfficialCleanDomain || isLexicalKeywordOnlyHttps) {
+          localDecision = UrlDecisionState.unknown;
+          final double margin = pred.threshold > 0
+              ? (pred.probability / pred.threshold).clamp(0.0, 0.99)
+              : pred.probability.clamp(0.0, 0.99);
+          localScore = double.parse((margin * 0.22).toStringAsFixed(6));
+          localConfidence = null;
+          localReasonCode = 'URL_ML_UNVERIFIED';
+        } else if (pred.brandLookalike.detected) {
+          final bool isBrandHighRisk = hasStructuralThreat ||
+              isExec ||
+              pred.isHighRiskTld ||
+              pred.indicators.contains('EMBEDDED_USERINFO');
+          if (isBrandHighRisk) {
+            localDecision = UrlDecisionState.malicious;
+            final double floor = (pred.brandLookalike.isHomoglyphBrand ||
+                    norm.mixedScriptHomograph ||
+                    isExec ||
+                    norm.isObfuscatedIp)
+                ? 0.92
+                : 0.82;
+            localScore = double.parse(
+              math.max(floor, pred.probability).toStringAsFixed(6),
             );
+            localConfidence = localScore;
+            localReasonCode = (pred.brandLookalike.isHomoglyphBrand ||
+                    norm.mixedScriptHomograph)
+                ? 'URL_HOMOGLYPH_BRAND_SPOOF'
+                : 'URL_BRAND_TYPOSQUAT';
           } else {
-            _log(
-              'AEGIS_URL',
-              'Cloud URL backend unreachable; falling back to local classifier.',
-              isError: true,
+            localDecision = UrlDecisionState.suspicious;
+            localScore = double.parse(
+              pred.probability.clamp(0.45, 0.62).toStringAsFixed(6),
             );
+            localConfidence = localScore;
+            localReasonCode = 'URL_BRAND_TYPOSQUAT';
           }
+        } else if (isExec || hasStructuralThreat || pred.probability >= 0.85) {
+          localDecision = UrlDecisionState.malicious;
+          localScore = (isExec || hasStructuralThreat)
+              ? math.max(0.90, pred.probability)
+              : pred.probability;
+          localConfidence = localScore;
+          localReasonCode = 'URL_ML_FLAGGED';
+        } else if (pred.exceedsThreshold ||
+            (norm.isShortenedUrl && !redirectComplete)) {
+          localDecision = UrlDecisionState.suspicious;
+          localScore = pred.exceedsThreshold
+              ? pred.probability
+              : math.max(pred.probability, 0.55);
+          localConfidence = pred.exceedsThreshold ? pred.probability : null;
+          localReasonCode = norm.isShortenedUrl && !pred.exceedsThreshold
+              ? 'URL_SHORTENER_UNEXPANDED'
+              : 'URL_ML_FLAGGED';
+        } else {
+          localDecision = UrlDecisionState.unknown;
+          final double margin = pred.threshold > 0
+              ? (pred.probability / pred.threshold).clamp(0.0, 0.99)
+              : pred.probability.clamp(0.0, 0.99);
+          if (!hasSubstantiveSignal) {
+            localScore = double.parse((margin * 0.22).toStringAsFixed(6));
+            localConfidence = null;
+          } else {
+            localScore = double.parse((0.35 + margin * 0.19).toStringAsFixed(6));
+            localConfidence = 0.50;
+          }
+          localReasonCode = 'URL_ML_UNVERIFIED';
         }
 
-        if (cloudReport != null) {
-          final UrlRiskTier mappedTier = _mapStatusToTier(cloudReport.status);
-          report = UrlInspectionReport(
-            canonicalUrl: cloudReport.canonicalUrl.isNotEmpty
-                ? cloudReport.canonicalUrl
-                : norm.redactedDisplayUrl,
-            originalUrl: candidate,
-            finalUrl: cloudReport.redirectChain.isNotEmpty
-                ? cloudReport.redirectChain.last
-                : norm.redactedDisplayUrl,
-            status: cloudReport.status,
-            riskTier: mappedTier,
-            riskScore: cloudReport.riskScore,
-            confidence: cloudReport.riskScore != null
-                ? math.max(cloudReport.riskScore!, 1.0 - cloudReport.riskScore!)
-                : null,
-            indicators: <String>{...extraIndicators, ...cloudReport.indicators}.toList(),
-            redirectChain: cloudReport.redirectChain.isNotEmpty
-                ? cloudReport.redirectChain
-                : redirectChain,
-            explanation: cloudReport.explanation,
-            reasonCode: cloudReport.reasonCode,
-            reasonParams: cloudReport.reasonParams,
-            analysisScope: scope,
-            detectionSource: source,
-            redirectAnalysisComplete: cloudReport.redirectChain.length > 1 || redirectComplete,
-            recommendedAction: mappedTier == UrlRiskTier.safe
-                ? RecommendedAction.none
-                : RecommendedAction.blockLinkUntilConfirmed,
-            timestampUtc: nowUtc,
-            isShortenedUrl: norm.isShortenedUrl,
-          );
-          urlModelVersion = 'backend-url-inspector';
+        final LocalUrlEvidence localEvidence = LocalUrlEvidence(
+          decision: localDecision,
+          riskScore: localScore,
+          confidence: localConfidence,
+          indicators: allLocalIndicators,
+          allowlistVerified: localAllowlist,
+          isShortener: norm.isShortenedUrl,
+          reasonCode: localReasonCode,
+        );
+
+        final HybridUrlFusionOutcome localOnlyOutcome =
+            HybridUrlRiskDecisionEngine.decide(local: localEvidence);
+
+        final bool willRunOnline =
+            cloudAnalysisConsent && backendApiClient != null && !domainOnly;
+
+        final Map<String, Object?> baseParams = <String, Object?>{
+          'model': pred.modelVersion,
+          'score': localOnlyOutcome.riskScore,
+          'rawProbability': pred.probability,
+          'threshold': pred.threshold,
+          'scope': scope.wireValue,
+          if (intelMatch.matchedDomain != null)
+            'matchedDomain': intelMatch.matchedDomain,
+          if (pred.brandLookalike.matchedBrand != null)
+            'brand': pred.brandLookalike.matchedBrand,
+          if (pred.brandLookalike.mechanism != null)
+            'mechanism': pred.brandLookalike.mechanism,
+        };
+
+        final UrlInspectionReport preliminaryReport = UrlInspectionReport(
+          canonicalUrl: norm.redactedDisplayUrl,
+          originalUrl: candidate,
+          finalUrl: redactedFinal,
+          status: localOnlyOutcome.eventStatus,
+          decision: localOnlyOutcome.decision,
+          localDecision: localEvidence.decision,
+          onlineStatus: OnlineInspectionStatus.notChecked,
+          isOnlineInspectionInProgress: willRunOnline,
+          localInspectionComplete: true,
+          inspectionSource: 'local_static',
+          riskTier: localOnlyOutcome.riskTier,
+          riskScore: localOnlyOutcome.riskScore,
+          confidence: localOnlyOutcome.confidence,
+          indicators: localOnlyOutcome.indicators,
+          redirectChain: redirectChain,
+          explanation: localOnlyOutcome.reasonCode,
+          reasonCode: localOnlyOutcome.reasonCode,
+          reasonParams: baseParams,
+          analysisScope: scope,
+          detectionSource: source,
+          redirectAnalysisComplete: redirectComplete,
+          recommendedAction: localOnlyOutcome.recommendedAction,
+          timestampUtc: nowUtc,
+          isShortenedUrl: norm.isShortenedUrl,
+        );
+
+        _log(
+          'AEGIS_URL',
+          'Layer 2 classifier model=${pred.modelVersion} rawProb=${pred.probability} calibrated=${localOnlyOutcome.riskScore} thr=${pred.threshold} decision=${localOnlyOutcome.decision.wireValue} status=${localOnlyOutcome.eventStatus.wireValue} tier=${localOnlyOutcome.riskTier.wireValue} scope=${scope.wireValue}',
+        );
+
+        if (!willRunOnline) {
+          report = preliminaryReport;
         } else {
-          final DomainIntelMatch intelMatch = _domainIntel.lookup(targetHost);
-          final String redactedFinal = AegisUrlNormalizer.redactSensitiveUri(targetUri);
-          final UrlClassifierPrediction pred = _urlClassifier.predict(
-            targetUri,
-            redactedFinal,
-          );
-          urlModelVersion = pred.modelVersion;
-          final bool isExec = execMimeDetected ||
-              pred.indicators.contains('EXECUTABLE_PAYLOAD_LINK');
-          final bool hasStructuralThreat =
-              norm.mixedScriptHomograph || norm.isObfuscatedIp;
+          // Immediately surface preliminary local verdict before starting non-blocking online deep fetch.
+          lastUrlReport = preliminaryReport;
+          onPreliminaryReport?.call(preliminaryReport);
 
-          final List<String> allIndicators = <String>{
-            ...extraIndicators,
-            ...pred.indicators,
-            if (intelMatch.isMalicious) 'THREAT_INTEL_DOMAIN_MATCH',
-          }.toList();
-
-          final EventStatus status;
-          final UrlRiskTier riskTier;
-          final double score;
-          final double? confidence;
-          final String rCode;
-          final RecommendedAction recAction;
-
-          if (intelMatch.isMalicious) {
-            status = EventStatus.malicious;
-            riskTier = UrlRiskTier.highRisk;
-            score = math.max(pred.probability, 0.92);
-            confidence = intelMatch.confidence;
-            rCode = 'URL_DOMAIN_INTEL_MATCH';
-            recAction = RecommendedAction.blockLinkUntilConfirmed;
-          } else if (isExec || hasStructuralThreat || pred.probability >= 0.85) {
-            status = EventStatus.malicious;
-            riskTier = UrlRiskTier.highRisk;
-            score = (isExec || hasStructuralThreat)
-                ? math.max(0.90, pred.probability)
-                : pred.probability;
-            confidence = score;
-            rCode = 'URL_ML_FLAGGED';
-            recAction = RecommendedAction.blockLinkUntilConfirmed;
-          } else if (pred.exceedsThreshold ||
-              (norm.isShortenedUrl && !redirectComplete)) {
-            status = EventStatus.suspicious;
-            riskTier = UrlRiskTier.suspicious;
-            score = pred.exceedsThreshold
-                ? pred.probability
-                : math.max(pred.probability, 0.55);
-            confidence = pred.exceedsThreshold ? pred.probability : null;
-            rCode = norm.isShortenedUrl && !pred.exceedsThreshold
-                ? 'URL_SHORTENER_UNEXPANDED'
-                : 'URL_ML_FLAGGED';
-            recAction = RecommendedAction.warnUser;
-          } else if (intelMatch.isAllowlistedClean) {
-            status = EventStatus.benign;
-            riskTier = UrlRiskTier.safe;
-            score = pred.probability;
-            confidence = intelMatch.confidence;
-            rCode = 'URL_ALLOWLIST_VERIFIED';
-            recAction = RecommendedAction.none;
-          } else {
-            // Task 4: Calibrate offline UNKNOWN URLs to avoid HIGH-risk inflation
-            // solely from an uncalibrated pre-threshold logit (e.g., 0.668 on benign sites),
-            // while preserving caution signals if structural indicators are present.
-            status = EventStatus.unknown;
-            riskTier = UrlRiskTier.unknown;
-            final double margin = pred.threshold > 0
-                ? (pred.probability / pred.threshold).clamp(0.0, 0.99)
-                : pred.probability.clamp(0.0, 0.99);
-            if (allIndicators.isEmpty) {
-              score = double.parse((margin * 0.30).toStringAsFixed(6));
-              confidence = null;
+          UrlInspectionReport? cloudReport;
+          bool onlineTimedOutOrFailed = false;
+          try {
+            final String? token = await _ensureBackendToken();
+            if (token != null) {
+              cloudReport = await backendApiClient!
+                  .inspectUrl(
+                    bearerToken: token,
+                    rawUrl: norm.redactedDisplayUrl,
+                    allowSandboxFetch: allowOnlineDeepFetch,
+                    correlationId: 'mobile-url-${nowUtc.millisecondsSinceEpoch}',
+                  )
+                  .timeout(onlineTimeout, onTimeout: () => null);
             } else {
-              score = double.parse((0.35 + margin * 0.19).toStringAsFixed(6));
-              confidence = 0.50;
+              onlineTimedOutOrFailed = true;
             }
-            rCode = 'URL_ML_UNVERIFIED';
-            recAction = RecommendedAction.warnUser;
+          } catch (_) {
+            onlineTimedOutOrFailed = true;
           }
 
-          _log(
-            'AEGIS_URL',
-            'Layer 2 classifier model=${pred.modelVersion} rawProb=${pred.probability} calibrated=$score thr=${pred.threshold} status=${status.wireValue} tier=${riskTier.wireValue} scope=${scope.wireValue}',
-          );
-
-          report = UrlInspectionReport(
-            canonicalUrl: norm.redactedDisplayUrl,
-            originalUrl: candidate,
-            finalUrl: redactedFinal,
-            status: status,
-            riskTier: riskTier,
-            riskScore: score,
-            confidence: confidence,
-            indicators: allIndicators,
-            redirectChain: redirectChain,
-            explanation: rCode,
-            reasonCode: rCode,
-            reasonParams: <String, Object?>{
-              'model': pred.modelVersion,
-              'score': score,
-              'rawProbability': pred.probability,
-              'threshold': pred.threshold,
-              'scope': scope.wireValue,
-              if (intelMatch.matchedDomain != null)
-                'matchedDomain': intelMatch.matchedDomain,
-            },
-            analysisScope: scope,
-            detectionSource: source,
-            redirectAnalysisComplete: redirectComplete,
-            recommendedAction: recAction,
-            timestampUtc: nowUtc,
-            isShortenedUrl: norm.isShortenedUrl,
-          );
+          if (cloudReport == null || onlineTimedOutOrFailed) {
+            _log(
+              'AEGIS_URL',
+              'Cloud URL backend unavailable/timed out; preserving local decision=${localEvidence.decision.wireValue}.',
+              isError: true,
+            );
+            const OnlineUrlEvidence unavailEv = OnlineUrlEvidence(
+              status: OnlineInspectionStatus.unavailable,
+              indicators: <String>['ONLINE_INSPECTION_UNAVAILABLE'],
+            );
+            final HybridUrlFusionOutcome fusedUnavail =
+                HybridUrlRiskDecisionEngine.decide(
+              local: localEvidence,
+              online: unavailEv,
+            );
+            report = UrlInspectionReport(
+              canonicalUrl: norm.redactedDisplayUrl,
+              originalUrl: candidate,
+              finalUrl: redactedFinal,
+              status: fusedUnavail.eventStatus,
+              decision: fusedUnavail.decision,
+              localDecision: localEvidence.decision,
+              onlineDecision: null,
+              onlineStatus: OnlineInspectionStatus.unavailable,
+              isOnlineInspectionInProgress: false,
+              localInspectionComplete: true,
+              inspectionSource: 'hybrid_fallback_local',
+              riskTier: fusedUnavail.riskTier,
+              riskScore: fusedUnavail.riskScore,
+              confidence: fusedUnavail.confidence,
+              indicators: fusedUnavail.indicators,
+              redirectChain: redirectChain,
+              explanation: fusedUnavail.reasonCode,
+              reasonCode: fusedUnavail.reasonCode,
+              reasonParams: baseParams,
+              analysisScope: scope,
+              detectionSource: source,
+              redirectAnalysisComplete: redirectComplete,
+              recommendedAction: fusedUnavail.recommendedAction,
+              timestampUtc: nowUtc,
+              isShortenedUrl: norm.isShortenedUrl,
+            );
+          } else {
+            final bool onlineAllowlistClean =
+                cloudReport.decision == UrlDecisionState.safe &&
+                    cloudReport.onlineStatus == OnlineInspectionStatus.checked &&
+                    cloudReport.indicators
+                        .where(
+                          (String i) =>
+                              i != 'THREAT_INTEL_ALLOWLIST' &&
+                              !i.startsWith('THREAT_INTEL_ALLOWLIST:'),
+                        )
+                        .isEmpty;
+            final OnlineUrlEvidence onlineEv = OnlineUrlEvidence(
+              status: cloudReport.onlineStatus,
+              decision: cloudReport.decision,
+              riskScore: cloudReport.riskScore,
+              confidence: cloudReport.confidence ??
+                  (cloudReport.riskScore != null
+                      ? math.max(
+                          cloudReport.riskScore!,
+                          1.0 - cloudReport.riskScore!,
+                        )
+                      : null),
+              indicators: cloudReport.indicators,
+              redirectChain: cloudReport.redirectChain,
+              redirectSsrfBlocked:
+                  cloudReport.status == EventStatus.blocked ||
+                      cloudReport.indicators.contains('SSRF_REDIRECT_BLOCKED'),
+              redirectLoopDetected:
+                  cloudReport.reasonParams['redirectLoop'] == true ||
+                      cloudReport.indicators.contains('REDIRECT_LOOP_DETECTED'),
+              truncatedRedirects:
+                  cloudReport.indicators.contains('EXCESSIVE_REDIRECT_CHAIN'),
+              redirectFetchError:
+                  cloudReport.indicators.contains('REDIRECT_FETCH_INCOMPLETE'),
+              executableMimeDetected:
+                  cloudReport.indicators.contains('EXECUTABLE_MIME_PAYLOAD'),
+              sandboxCredentialForm:
+                  cloudReport.indicators.contains('SANDBOX_CREDENTIAL_FORM_DETECTED'),
+              threatIntelClean: onlineAllowlistClean,
+              threatIntelMalicious:
+                  cloudReport.decision == UrlDecisionState.malicious ||
+                      cloudReport.indicators
+                          .any((String i) => i.startsWith('THREAT_INTEL_MALICIOUS:')),
+              threatIntelSuspicious:
+                  cloudReport.decision == UrlDecisionState.suspicious ||
+                      cloudReport.indicators
+                          .any((String i) => i.startsWith('THREAT_INTEL_SUSPICIOUS:')),
+              providerStatuses: cloudReport.providerStatuses,
+              reasonCode: cloudReport.reasonCode,
+              explanation: cloudReport.explanation,
+              cacheHit: cloudReport.cacheHit,
+            );
+            final HybridUrlFusionOutcome fused =
+                HybridUrlRiskDecisionEngine.decide(
+              local: localEvidence,
+              online: onlineEv,
+            );
+            report = UrlInspectionReport(
+              canonicalUrl: cloudReport.canonicalUrl.isNotEmpty
+                  ? cloudReport.canonicalUrl
+                  : norm.redactedDisplayUrl,
+              originalUrl: candidate,
+              finalUrl: cloudReport.redirectChain.isNotEmpty
+                  ? cloudReport.redirectChain.last
+                  : redactedFinal,
+              status: fused.eventStatus,
+              decision: fused.decision,
+              localDecision: fused.localDecision,
+              onlineDecision: fused.onlineDecision,
+              onlineStatus: fused.onlineStatus,
+              isOnlineInspectionInProgress: false,
+              localInspectionComplete: true,
+              inspectionSource: cloudReport.inspectionSource,
+              providerStatuses: cloudReport.providerStatuses,
+              cacheHit: cloudReport.cacheHit,
+              riskTier: fused.riskTier,
+              riskScore: fused.riskScore,
+              confidence: fused.confidence,
+              indicators: fused.indicators,
+              redirectChain: cloudReport.redirectChain.isNotEmpty
+                  ? cloudReport.redirectChain
+                  : redirectChain,
+              explanation: cloudReport.explanation.isNotEmpty
+                  ? cloudReport.explanation
+                  : fused.reasonCode,
+              reasonCode: fused.reasonCode,
+              reasonParams: <String, Object?>{
+                ...baseParams,
+                ...cloudReport.reasonParams,
+                'onlineStatus': fused.onlineStatus.wireValue,
+              },
+              analysisScope: scope,
+              detectionSource: source,
+              redirectAnalysisComplete:
+                  cloudReport.redirectChain.length > 1 || redirectComplete,
+              recommendedAction: fused.recommendedAction,
+              timestampUtc: nowUtc,
+              isShortenedUrl: norm.isShortenedUrl,
+            );
+            urlModelVersion = cloudReport.inspectionSource.isNotEmpty
+                ? cloudReport.inspectionSource
+                : 'backend-url-inspector';
+          }
         }
       }
 
@@ -1401,23 +1659,6 @@ class AegisAppState {
         stackTrace: st,
       );
       rethrow;
-    }
-  }
-
-  static UrlRiskTier _mapStatusToTier(EventStatus status) {
-    switch (status) {
-      case EventStatus.benign:
-        return UrlRiskTier.safe;
-      case EventStatus.suspicious:
-        return UrlRiskTier.suspicious;
-      case EventStatus.malicious:
-      case EventStatus.blocked:
-        return UrlRiskTier.highRisk;
-      case EventStatus.unknown:
-      case EventStatus.uncertain:
-        return UrlRiskTier.unknown;
-      default:
-        return UrlRiskTier.error;
     }
   }
 
@@ -1455,6 +1696,8 @@ class AegisAppState {
         normalizedUrl: report.canonicalUrl,
         riskTier: report.riskTier,
         status: report.status,
+        decision: report.decision,
+        onlineStatus: report.onlineStatus,
         source: report.detectionSource,
         analysisScope: report.analysisScope,
         blocked: isBlockedOrHigh,
@@ -1484,6 +1727,11 @@ class AegisAppState {
         privacyClassification: PrivacyClassification.pseudonymizedRisk,
         correlationId: corr,
         attributes: <String, Object?>{
+          'url_decision': report.decision.wireValue,
+          'local_decision': report.localDecision.wireValue,
+          'online_status': report.onlineStatus.wireValue,
+          'inspection_source': report.inspectionSource,
+          'reason_code': report.reasonCode,
           'analysis_scope': report.analysisScope.wireValue,
           'detection_source': report.detectionSource.wireValue,
           'risk_tier': report.riskTier.wireValue,
