@@ -208,6 +208,8 @@ abstract interface class NativePlatformBridge {
   Future<void> savePreferences({
     required String localeCode,
     required bool useArabicIndicDigits,
+    bool? cloudAnalysisConsent,
+    bool? deepUrlInspectionConsent,
   });
   Future<Map<String, Object?>> loadPreferences();
   Future<Map<String, Object?>?> consumePendingQaIntent();
@@ -328,6 +330,8 @@ class UnavailableNativePlatformBridge implements NativePlatformBridge {
   Future<void> savePreferences({
     required String localeCode,
     required bool useArabicIndicDigits,
+    bool? cloudAnalysisConsent,
+    bool? deepUrlInspectionConsent,
   }) async {}
 
   @override

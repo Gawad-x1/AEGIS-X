@@ -363,6 +363,12 @@ const Map<String, String> enStrings = <String, String>{
       'Local VPN permission was revoked by Android or another VPN app.',
   'enabledLabel': 'Enabled',
   'disabledLabel': 'Disabled',
+  'cloudUrlConsentTitle': 'Cloud URL Threat-Intel Inspection',
+  'cloudUrlConsentSubtitle':
+      'Sends normalized URLs to your AEGIS-X backend for threat-intelligence feed reputation lookup only (does not fetch target pages).',
+  'deepUrlConsentTitle': 'Deep Sandbox URL Inspection',
+  'deepUrlConsentSubtitle':
+      'Allows the backend to make additional bounded network requests to follow redirects, inspect response headers, and check HTML password/executable signals without executing content. Requires Cloud URL Inspection.',
 };
 
 const Map<String, String> arStrings = <String, String>{
@@ -704,6 +710,12 @@ const Map<String, String> arStrings = <String, String>{
   'vpnRevokedNotice': 'تم سحب إذن VPN المحلي من قِبل النظام أو تطبيق آخر.',
   'enabledLabel': 'مُفعّل',
   'disabledLabel': 'معطّل',
+  'cloudUrlConsentTitle': 'الفحص السحابي لسمعة الروابط',
+  'cloudUrlConsentSubtitle':
+      'يرسل الرابط المُطبّع إلى خادم AEGIS-X للتحقق من قوائم التهديدات فقط دون جلب محتوى الصفحة المستهدفة.',
+  'deepUrlConsentTitle': 'الفحص السحابي العميق المعزول (Sandbox)',
+  'deepUrlConsentSubtitle':
+      'يسمح للخادم بإجراء طلبات شبكة إضافية محدودة لتتبع التحويلات وفحص الترويسات ومؤشرات نماذج كلمات المرور أو الملفات التنفيذية دون تشغيلها. يتطلب تفعيل الفحص السحابي أولاً.',
 };
 
 class AegisStrings {
@@ -900,6 +912,10 @@ class AegisStrings {
   String get finalDecisionLabel => tr('finalDecisionLabel');
   String get localInspectionDoneLabel => tr('localInspectionDoneLabel');
   String get onlineInspectionLabel => tr('onlineInspectionLabel');
+  String get cloudUrlConsentTitle => tr('cloudUrlConsentTitle');
+  String get cloudUrlConsentSubtitle => tr('cloudUrlConsentSubtitle');
+  String get deepUrlConsentTitle => tr('deepUrlConsentTitle');
+  String get deepUrlConsentSubtitle => tr('deepUrlConsentSubtitle');
   String get incompleteInspectionNotice => tr('incompleteInspectionNotice');
   String get unknownNotSafeNotice => tr('unknownNotSafeNotice');
   String get confidenceSeparateLabel => tr('confidenceSeparateLabel');

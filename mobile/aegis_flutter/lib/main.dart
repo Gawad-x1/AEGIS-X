@@ -315,6 +315,8 @@ class MethodChannelNativeBridge implements NativePlatformBridge {
   Future<void> savePreferences({
     required String localeCode,
     required bool useArabicIndicDigits,
+    bool? cloudAnalysisConsent,
+    bool? deepUrlInspectionConsent,
   }) {
     return _guardPlugin<void>(
       () => _channel.invokeMethod<void>(
@@ -322,11 +324,17 @@ class MethodChannelNativeBridge implements NativePlatformBridge {
         <String, Object?>{
           'localeCode': localeCode,
           'useArabicIndicDigits': useArabicIndicDigits,
+          if (cloudAnalysisConsent != null)
+            'cloudAnalysisConsent': cloudAnalysisConsent,
+          if (deepUrlInspectionConsent != null)
+            'deepUrlInspectionConsent': deepUrlInspectionConsent,
         },
       ),
       () => _fallback.savePreferences(
         localeCode: localeCode,
         useArabicIndicDigits: useArabicIndicDigits,
+        cloudAnalysisConsent: cloudAnalysisConsent,
+        deepUrlInspectionConsent: deepUrlInspectionConsent,
       ),
     );
   }
@@ -492,6 +500,31 @@ class MethodChannelNativeBridge implements NativePlatformBridge {
   }
 }
 
+const String _configuredBackendUrl = String.fromEnvironment(
+  'AEGIS_BACKEND_URL',
+  defaultValue: BackendApiClient.defaultLoopbackUrl,
+);
+
+/// Builds a validated BackendApiClient from `AEGIS_BACKEND_URL` or returns null if invalid/non-HTTPS.
+BackendApiClient? buildConfiguredBackendClient({
+  String rawUrl = _configuredBackendUrl,
+  PlatformHttpLogCallback? onLog,
+}) {
+  try {
+    final String validated = BackendApiClient.validateBackendBaseUrl(rawUrl);
+    return BackendApiClient(baseUrl: validated, onLog: onLog);
+  } catch (err, st) {
+    onLog?.call(
+      'AEGIS_HTTP',
+      'Rejected configured AEGIS_BACKEND_URL; cloud backend disabled cleanly',
+      isError: true,
+      error: err,
+      stackTrace: st,
+    );
+    return null;
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final MethodChannelNativeBridge bridge = MethodChannelNativeBridge();
@@ -548,8 +581,8 @@ Future<void> main() async {
     clock: sharedClock,
     eventBus: AegisEventBus(clock: sharedClock, onLog: bridge.logDiagnostic),
     alertManager: AegisAlertManager(clock: sharedClock),
-    backendApiClient: BackendApiClient(
-      baseUrl: 'http://127.0.0.1:8000',
+    backendApiClient: buildConfiguredBackendClient(
+      rawUrl: _configuredBackendUrl,
       onLog: bridge.logDiagnostic,
     ),
   );
@@ -706,6 +739,9 @@ class _AegisXAppState extends State<AegisXApp> {
         },
         onArabicIndicToggled: (bool enabled) async {
           await widget.state.setArabicIndicDigits(enabled);
+          if (mounted) setState(() {});
+        },
+        onConsentChanged: () {
           if (mounted) setState(() {});
         },
       ),

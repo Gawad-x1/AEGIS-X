@@ -20,6 +20,8 @@ class _PrefsTestBridge extends UnavailableNativePlatformBridge {
   Future<void> savePreferences({
     required String localeCode,
     required bool useArabicIndicDigits,
+    bool? cloudAnalysisConsent,
+    bool? deepUrlInspectionConsent,
   }) async {
     savedLocale = localeCode;
     savedDigits = useArabicIndicDigits;
@@ -37,6 +39,7 @@ class _UnknownReasonBackend extends BackendApiClient {
   Future<String?> issueDevSessionToken({
     required String subjectId,
     required String deviceId,
+    Duration? timeout,
   }) async =>
       'tok';
 
@@ -46,6 +49,10 @@ class _UnknownReasonBackend extends BackendApiClient {
     required String rawUrl,
     bool allowSandboxFetch = false,
     String? correlationId,
+    UrlDecisionState? localDecision,
+    double? localRiskScore,
+    List<String> localIndicators = const <String>[],
+    Duration? timeout,
   }) async {
     // Even if backend sends an unmapped code + raw English sentence, UI must render localized generic fallback
     return const UrlInspectionReport(

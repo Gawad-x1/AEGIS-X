@@ -95,6 +95,7 @@ class _UnreachableBackendClient extends BackendApiClient {
   Future<String?> issueDevSessionToken({
     required String subjectId,
     required String deviceId,
+    Duration? timeout,
   }) async => null;
 
   @override
@@ -116,6 +117,7 @@ class _SuccessfulBackendClient extends BackendApiClient {
   Future<String?> issueDevSessionToken({
     required String subjectId,
     required String deviceId,
+    Duration? timeout,
   }) async => 'dev-test-token';
 
   @override

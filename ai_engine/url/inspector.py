@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timezone
 import hashlib
 import uuid
@@ -158,22 +159,16 @@ class SmartURLInspector:
             )
             cached = self._cache.get(cache_key)
             if isinstance(cached, UrlInspectionResult):
-                return UrlInspectionResult(
-                    canonical_url=cached.canonical_url,
-                    status=cached.status,
-                    risk_score=cached.risk_score,
-                    indicators=cached.indicators,
-                    redirect_chain=cached.redirect_chain,
-                    explanation=cached.explanation,
-                    decision=cached.decision,
-                    confidence=cached.confidence,
-                    reason_code=cached.reason_code,
-                    online_status=cached.online_status,
-                    inspection_source=cached.inspection_source,
-                    timestamp_utc=now_utc,
-                    provider_statuses=cached.provider_statuses,
-                    redirect_loop_detected=cached.redirect_loop_detected,
-                    cache_hit=True,
+                return UrlInspectionCache.deserialize_result(
+                    UrlInspectionCache.serialize_result(cached),
+                    max_age_seconds=self._cache.ttl_seconds,
+                    now_utc=now_utc,
+                )
+            if isinstance(cached, Mapping):
+                return UrlInspectionCache.deserialize_result(
+                    cached,
+                    max_age_seconds=self._cache.ttl_seconds,
+                    now_utc=now_utc,
                 )
 
         target_parsed = parsed
@@ -282,67 +277,139 @@ class SmartURLInspector:
         intel_has_failure = any(
             e.verdict == ThreatIntelVerdict.LOOKUP_FAILED for e in intel_entries
         )
-        intel_clean = (
-            any(e.verdict == ThreatIntelVerdict.CLEAN for e in intel_entries)
+        adapters = getattr(self._intel, "_adapters", ())
+        has_adapter_map = len(adapters) == len(intel_entries)
+        local_intel_entries = (
+            [
+                e
+                for i, e in enumerate(intel_entries)
+                if isinstance(adapters[i], LocalThreatFeedAdapter)
+            ]
+            if has_adapter_map
+            else []
+        )
+        remote_intel_entries = (
+            [
+                e
+                for i, e in enumerate(intel_entries)
+                if not isinstance(adapters[i], LocalThreatFeedAdapter)
+            ]
+            if has_adapter_map
+            else list(intel_entries)
+        )
+        remote_intel_clean = (
+            any(e.verdict == ThreatIntelVerdict.CLEAN for e in remote_intel_entries)
             and not intel_has_failure
+            and not intel_malicious
+            and not intel_suspicious
         )
 
-        # Derive local instant evidence if caller did not supply mobile-side local evidence
-        if local_evidence is not None:
-            effective_local = local_evidence
-        else:
-            local_allowlist_clean = any(
-                e.verdict == ThreatIntelVerdict.CLEAN
-                for i, e in enumerate(intel_entries)
-                if isinstance(self._intel._adapters[i], LocalThreatFeedAdapter)
+        # Derive server-side lexical assessment always, then safely merge client evidence if supplied
+        local_allowlist_clean = (
+            any(e.verdict == ThreatIntelVerdict.CLEAN for e in local_intel_entries)
+            and not intel_malicious
+            and not intel_suspicious
+        )
+        if local_only_score.risk_score >= cfg.malicious_threshold:
+            server_dec = UrlDecisionState.MALICIOUS
+            server_conf: float | None = round(
+                max(local_only_score.risk_score, 1.0 - local_only_score.risk_score), 6
             )
-            if local_only_score.risk_score >= cfg.malicious_threshold:
-                local_dec = UrlDecisionState.MALICIOUS
-                local_conf = round(max(local_only_score.risk_score, 1.0 - local_only_score.risk_score), 6)
-                local_reason = (
-                    "URL_HOMOGLYPH_BRAND_SPOOF"
-                    if (features.is_homoglyph_brand or features.mixed_script_homograph)
-                    else "URL_MALICIOUS_CONFIRMED"
-                )
-            elif (
-                local_only_score.risk_score >= cfg.suspicious_threshold
-                or (features.is_known_shortener and not allow_sandbox_fetch)
-            ):
-                local_dec = UrlDecisionState.SUSPICIOUS
-                local_conf = round(max(local_only_score.risk_score, 1.0 - local_only_score.risk_score), 6)
-                local_reason = (
-                    "URL_BRAND_TYPOSQUAT"
-                    if features.brand_lookalike_detected
-                    else "URL_SHORTENER_UNEXPANDED"
-                    if features.is_known_shortener
-                    else "URL_ML_FLAGGED"
-                )
-            elif local_allowlist_clean:
-                local_dec = UrlDecisionState.SAFE
-                local_conf = 0.85
-                local_reason = "URL_ALLOWLIST_VERIFIED"
-            else:
-                local_dec = UrlDecisionState.UNKNOWN
-                local_conf = None
-                local_reason = "URL_INSUFFICIENT_EVIDENCE"
+            server_reason = (
+                "URL_HOMOGLYPH_BRAND_SPOOF"
+                if (features.is_homoglyph_brand or features.mixed_script_homograph)
+                else "URL_MALICIOUS_CONFIRMED"
+            )
+        elif (
+            local_only_score.risk_score >= cfg.suspicious_threshold
+            or (features.is_known_shortener and not allow_sandbox_fetch)
+        ):
+            server_dec = UrlDecisionState.SUSPICIOUS
+            server_conf = round(
+                max(local_only_score.risk_score, 1.0 - local_only_score.risk_score), 6
+            )
+            server_reason = (
+                "URL_BRAND_TYPOSQUAT"
+                if features.brand_lookalike_detected
+                else "URL_SHORTENER_UNEXPANDED"
+                if features.is_known_shortener
+                else "URL_ML_FLAGGED"
+            )
+        elif local_allowlist_clean:
+            server_dec = UrlDecisionState.SAFE
+            server_conf = 0.85
+            server_reason = "URL_ALLOWLIST_VERIFIED"
+        else:
+            server_dec = UrlDecisionState.UNKNOWN
+            server_conf = None
+            server_reason = "URL_INSUFFICIENT_EVIDENCE"
 
+        if local_evidence is not None:
+            client_dec = (
+                UrlDecisionState.UNKNOWN
+                if (
+                    local_evidence.decision == UrlDecisionState.SAFE
+                    and not local_evidence.allowlist_verified
+                )
+                else local_evidence.decision
+            )
+            rank = {
+                UrlDecisionState.MALICIOUS: 3,
+                UrlDecisionState.SUSPICIOUS: 2,
+                UrlDecisionState.UNKNOWN: 1,
+                UrlDecisionState.SAFE: 0,
+            }
+            merged_dec = (
+                server_dec if rank[server_dec] >= rank[client_dec] else client_dec
+            )
+            merged_indicators = tuple(
+                dict.fromkeys([*local_evidence.indicators, *local_only_score.indicators])
+            )
+            merged_score_candidates = [
+                s
+                for s in (local_evidence.risk_score, local_only_score.risk_score)
+                if s is not None
+            ]
             effective_local = LocalUrlEvidence(
-                decision=local_dec,
+                decision=merged_dec,
+                risk_score=max(merged_score_candidates) if merged_score_candidates else None,
+                confidence=(
+                    server_conf
+                    if rank[server_dec] >= rank[client_dec]
+                    else local_evidence.confidence
+                ),
+                indicators=merged_indicators,
+                ssrf_blocked=local_evidence.ssrf_blocked,
+                parse_rejected=local_evidence.parse_rejected,
+                unsupported_scheme=local_evidence.unsupported_scheme,
+                allowlist_verified=local_evidence.allowlist_verified
+                or local_allowlist_clean,
+                is_shortener=local_evidence.is_shortener or features.is_known_shortener,
+                reason_code=(
+                    server_reason
+                    if rank[server_dec] > rank[client_dec]
+                    else local_evidence.reason_code
+                ),
+                timestamp_utc=local_evidence.timestamp_utc,
+            )
+        else:
+            effective_local = LocalUrlEvidence(
+                decision=server_dec,
                 risk_score=local_only_score.risk_score,
-                confidence=local_conf,
+                confidence=server_conf,
                 indicators=local_only_score.indicators,
                 allowlist_verified=local_allowlist_clean,
                 is_shortener=features.is_known_shortener,
-                reason_code=local_reason,
+                reason_code=server_reason,
                 timestamp_utc=now_utc,
             )
 
-        # Derive online deep inspection status and verdict
+        # Derive online deep inspection status and verdict independently from offline allowlists
         has_remote_adapters = any(
-            not isinstance(a, LocalThreatFeedAdapter) for a in self._intel._adapters
+            not isinstance(a, LocalThreatFeedAdapter) for a in adapters
         )
         remote_ran = allow_sandbox_fetch or has_remote_adapters
-        if not remote_ran and not intel_entries:
+        if not remote_ran:
             online_status = OnlineInspectionStatus.NOT_CHECKED
             online_dec: UrlDecisionState | None = None
         elif intel_malicious or executable_mime or sandbox_exec_artifact or sandbox_cred_form:
@@ -354,28 +421,22 @@ class SmartURLInspector:
         elif intel_has_failure or redirect_fetch_error or sandbox_failed:
             online_status = OnlineInspectionStatus.UNAVAILABLE
             online_dec = None
-        elif intel_clean and not redirect_fetch_error:
+        elif remote_intel_clean and not redirect_fetch_error:
             online_status = OnlineInspectionStatus.CHECKED
             online_dec = UrlDecisionState.SAFE
-        elif remote_ran:
-            # Empty reputation / no threat match and no explicit allowlist -> inconclusive
-            online_status = (
-                OnlineInspectionStatus.CHECKED
-                if sandbox_executed and sandbox_available and intel_clean
-                else OnlineInspectionStatus.INCONCLUSIVE
-            )
-            online_dec = UrlDecisionState.UNKNOWN
         else:
-            online_status = OnlineInspectionStatus.NOT_CHECKED
-            online_dec = None
+            # Empty reputation / absence of remote allowlist hit stays INCONCLUSIVE & UNKNOWN (never SAFE)
+            online_status = OnlineInspectionStatus.INCONCLUSIVE
+            online_dec = UrlDecisionState.UNKNOWN
 
         online_ev = OnlineUrlEvidence(
             status=online_status,
             decision=online_dec,
-            risk_score=score_res.risk_score if remote_ran or intel_entries else None,
+            risk_score=score_res.risk_score if remote_ran else None,
             confidence=(
                 round(max(score_res.risk_score, 1.0 - score_res.risk_score), 6)
-                if online_dec in {UrlDecisionState.SAFE, UrlDecisionState.SUSPICIOUS, UrlDecisionState.MALICIOUS}
+                if remote_ran
+                and online_dec in {UrlDecisionState.SAFE, UrlDecisionState.SUSPICIOUS, UrlDecisionState.MALICIOUS}
                 else None
             ),
             indicators=all_indicators,
@@ -386,7 +447,7 @@ class SmartURLInspector:
             sandbox_credential_form=sandbox_cred_form,
             sandbox_executable_artifact=sandbox_exec_artifact,
             sandbox_fetch_failed=sandbox_failed,
-            threat_intel_clean=intel_clean,
+            threat_intel_clean=remote_intel_clean,
             threat_intel_malicious=intel_malicious,
             threat_intel_suspicious=intel_suspicious,
             threat_intel_has_failure=intel_has_failure,

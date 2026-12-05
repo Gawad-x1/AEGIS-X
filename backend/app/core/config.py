@@ -37,6 +37,7 @@ class BackendSettings(BaseModel):
     allow_dev_session_token: bool = False
     enable_live_threat_intel: bool = False
     enable_bounded_url_sandbox: bool = False
+    urlhaus_auth_key: str | None = Field(default=None, repr=False)
 
 
 def _resolve_model_settings() -> dict[str, str | None]:
@@ -112,4 +113,5 @@ def get_settings() -> BackendSettings:
         allow_dev_session_token=allow_dev_session_token,
         enable_live_threat_intel=os.environ.get("AEGIS_X_LIVE_THREAT_INTEL", "false").lower() == "true",
         enable_bounded_url_sandbox=os.environ.get("AEGIS_X_URL_SANDBOX", "false").lower() == "true",
+        urlhaus_auth_key=(os.environ.get("AEGIS_X_URLHAUS_AUTH_KEY") or "").strip() or None,
     )

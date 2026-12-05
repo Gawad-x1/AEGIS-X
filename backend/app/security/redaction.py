@@ -16,6 +16,9 @@ _EXTRA_SECRET_KEYS: frozenset[str] = frozenset(
         "audio_base64",
         "audio_b64",
         "raw_url_query_secret",
+        "auth-key",
+        "auth_key",
+        "urlhaus_auth_key",
     }
 )
 
@@ -27,7 +30,7 @@ _TEXT_REDACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(https?://[^:\s/@]+:)([^@\s/]+)(@)"), r"\1[REDACTED]\3"),
     (
         re.compile(
-            r"(?i)\b(api[_-]?key|secret|password|passwd|passcode|client_secret|"
+            r"(?i)\b(api[_-]?key|auth[_-]?key|urlhaus_auth_key|secret|password|passwd|passcode|client_secret|"
             r"signing_secret|auth_signing_secret|access_token|refresh_token)\s*([:=])\s*([^\s,;'\"]+)"
         ),
         r"\1\2[REDACTED]",

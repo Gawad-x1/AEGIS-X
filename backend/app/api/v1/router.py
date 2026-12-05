@@ -9,7 +9,7 @@ from typing import Any, Literal
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ai_engine.audio.preprocessing import AudioContractError, AudioFormat
 from ai_engine.audio.speaker_verification import (
@@ -173,6 +173,43 @@ class UrlInspectResponse(BaseModel):
     explanation: str
     auto_open_permitted: bool
     recommended_ui_action: str
+
+    @model_validator(mode="after")
+    def _enforce_unknown_not_safe_invariant(self) -> "UrlInspectResponse":
+        has_provider_failure = any(
+            str(p.get("status", "")).strip().lower() == "unavailable"
+            or str(p.get("verdict", "")).strip().upper() == "LOOKUP_FAILED"
+            for p in self.provider_statuses
+        )
+        if self.status in {"MALICIOUS", "BLOCKED"}:
+            self.decision = "MALICIOUS"
+            self.auto_open_permitted = False
+            self.recommended_ui_action = "BLOCKED_DO_NOT_OPEN"
+            return self
+        if self.status == "SUSPICIOUS":
+            if self.decision != "MALICIOUS":
+                self.decision = "SUSPICIOUS"
+            self.auto_open_permitted = False
+            self.recommended_ui_action = "CONFIRM"
+            return self
+        if self.decision == "SAFE":
+            contradictory = (
+                self.online_status in {"unavailable", "inconclusive"}
+                or has_provider_failure
+                or self.status != "BENIGN"
+            )
+            if contradictory:
+                self.decision = "UNKNOWN"
+                self.status = "UNKNOWN"
+                self.confidence = None
+                self.reason_code = "URL_INSUFFICIENT_EVIDENCE_UNKNOWN"
+                self.auto_open_permitted = False
+                self.recommended_ui_action = "CONFIRM"
+        elif self.decision == "UNKNOWN" and self.status in {"BENIGN", "SAFE"}:
+            self.status = "UNKNOWN"
+            self.auto_open_permitted = False
+            self.recommended_ui_action = "CONFIRM"
+        return self
 
 
 class ProfileDeleteResponse(BaseModel):
@@ -582,11 +619,19 @@ async def inspect_url(
 
     local_ev: LocalUrlEvidence | None = None
     if body.local_decision is not None:
+        raw_client_decision = UrlDecisionState(body.local_decision)
+        # Never treat client-supplied SAFE claims as authoritative security proof.
+        sanitized_client_decision = (
+            UrlDecisionState.UNKNOWN
+            if raw_client_decision == UrlDecisionState.SAFE
+            else raw_client_decision
+        )
         local_ev = LocalUrlEvidence(
-            decision=UrlDecisionState(body.local_decision),
+            decision=sanitized_client_decision,
             risk_score=body.local_risk_score,
             confidence=None,
             indicators=tuple(body.local_indicators),
+            allowlist_verified=False,
         )
 
     result = container.url_inspector.inspect(

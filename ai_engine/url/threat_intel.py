@@ -149,11 +149,14 @@ class RemoteTextFeedAdapter:
             and (now_mono - self._last_refresh_monotonic) < self._cache_ttl_seconds
         ):
             return
-        with httpx.Client(
-            timeout=self._timeout_seconds,
-            follow_redirects=False,
-            transport=self._transport,
-        ) as client:
+        client_kwargs: dict[str, object] = {
+            "timeout": self._timeout_seconds,
+            "follow_redirects": False,
+            "transport": self._transport,
+        }
+        if self._transport is None:
+            client_kwargs["trust_env"] = False
+        with httpx.Client(**client_kwargs) as client:  # type: ignore[arg-type]
             resp = client.get(self._feed_url, headers=self._headers)
             resp.raise_for_status()
             lines = resp.text.splitlines()
@@ -216,7 +219,9 @@ class UrlHausFeedAdapter(RemoteTextFeedAdapter):
         timeout_seconds: float = 4.0,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        headers = {"Auth-Key": auth_key} if auth_key else None
+        cleaned_key = auth_key.strip() if auth_key is not None else ""
+        self._has_auth_key = bool(cleaned_key)
+        headers = {"Auth-Key": cleaned_key} if cleaned_key else None
         super().__init__(
             source_name="urlhaus",
             feed_url=feed_url,
@@ -225,6 +230,14 @@ class UrlHausFeedAdapter(RemoteTextFeedAdapter):
             headers=headers,
             transport=transport,
         )
+
+    @property
+    def has_auth_key(self) -> bool:
+        """Whether an explicit URLhaus Auth-Key was configured (never exposes the key)."""
+        return self._has_auth_key
+
+    def __repr__(self) -> str:
+        return f"UrlHausFeedAdapter(feed_url={self._feed_url!r}, has_auth_key={self._has_auth_key})"
 
 
 class OpenPhishFeedAdapter(RemoteTextFeedAdapter):
@@ -261,6 +274,26 @@ class CompositeThreatIntel:
         for adapter in self._adapters:
             try:
                 entries.append(adapter.lookup(parsed_url, now_utc=queried_at))
+            except httpx.HTTPStatusError as exc:
+                status_code = exc.response.status_code
+                if status_code in {401, 403}:
+                    safe_detail = (
+                        f"HTTP {status_code} from provider '{adapter.source_name}': "
+                        "missing or rejected Auth-Key credential."
+                    )
+                else:
+                    safe_detail = f"HTTP {status_code} from provider '{adapter.source_name}'."
+                entries.append(
+                    ThreatIntelEntry(
+                        source_name=adapter.source_name,
+                        queried_at_utc=queried_at,
+                        verdict=ThreatIntelVerdict.LOOKUP_FAILED,
+                        confidence=None,
+                        reference_id=None,
+                        feed_timestamp_utc=None,
+                        error_detail=safe_detail,
+                    )
+                )
             except Exception as exc:
                 entries.append(
                     ThreatIntelEntry(
@@ -270,7 +303,7 @@ class CompositeThreatIntel:
                         confidence=None,
                         reference_id=None,
                         feed_timestamp_utc=None,
-                        error_detail=str(exc),
+                        error_detail=f"{type(exc).__name__}: {str(exc)[:160]}",
                     )
                 )
         return tuple(entries)

@@ -145,7 +145,10 @@ class ServiceContainer:
             self.url_inspector = url_inspector
         else:
             intel_adapters = (
-                [UrlHausFeedAdapter(), OpenPhishFeedAdapter()]
+                [
+                    UrlHausFeedAdapter(auth_key=settings.urlhaus_auth_key),
+                    OpenPhishFeedAdapter(),
+                ]
                 if settings.enable_live_threat_intel
                 else []
             )

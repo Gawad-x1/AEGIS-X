@@ -112,7 +112,12 @@ class AegisAppState {
   bool onboardingCompleted = false;
   bool voiceConsentGranted = false;
   bool cloudAnalysisConsent = false;
+  bool deepUrlInspectionConsent = false;
   bool microphonePermissionGranted = false;
+
+  /// Deep URL sandbox inspection is gated behind explicit cloud inspection consent.
+  bool get canRunDeepUrlInspection =>
+      cloudAnalysisConsent && deepUrlInspectionConsent;
   bool screenProtectionEnabled = true;
 
   // System-wide URL Protection state (Link Interception + Local VPNService)
@@ -187,12 +192,18 @@ class AegisAppState {
     );
   }
 
-  Future<void> setLocale(AegisLocale target) async {
-    locale = target;
-    await platformBridge.savePreferences(
+  Future<void> _persistPreferences() {
+    return platformBridge.savePreferences(
       localeCode: locale.languageCode,
       useArabicIndicDigits: useArabicIndicDigits,
+      cloudAnalysisConsent: cloudAnalysisConsent,
+      deepUrlInspectionConsent: deepUrlInspectionConsent,
     );
+  }
+
+  Future<void> setLocale(AegisLocale target) async {
+    locale = target;
+    await _persistPreferences();
   }
 
   Future<void> toggleLocale() async {
@@ -203,10 +214,30 @@ class AegisAppState {
 
   Future<void> setArabicIndicDigits(bool enabled) async {
     useArabicIndicDigits = enabled;
-    await platformBridge.savePreferences(
-      localeCode: locale.languageCode,
-      useArabicIndicDigits: useArabicIndicDigits,
+    await _persistPreferences();
+  }
+
+  /// Updates optional cloud URL threat-intelligence consent and persists immediately.
+  Future<void> setCloudAnalysisConsent(bool enabled) async {
+    cloudAnalysisConsent = enabled;
+    if (!enabled) {
+      deepUrlInspectionConsent = false;
+    }
+    _log(
+      'AEGIS_URL',
+      'Updated cloudAnalysisConsent=$cloudAnalysisConsent deepUrlInspectionConsent=$deepUrlInspectionConsent',
     );
+    await _persistPreferences();
+  }
+
+  /// Updates deep URL sandbox inspection consent; refuses activation without cloud consent.
+  Future<void> setDeepUrlInspectionConsent(bool enabled) async {
+    deepUrlInspectionConsent = enabled && cloudAnalysisConsent;
+    _log(
+      'AEGIS_URL',
+      'Updated deepUrlInspectionConsent=$deepUrlInspectionConsent (cloudConsent=$cloudAnalysisConsent)',
+    );
+    await _persistPreferences();
   }
 
   Future<void> loadSavedPreferences() async {
@@ -219,6 +250,15 @@ class AegisAppState {
     }
     if (prefs['useArabicIndicDigits'] is bool) {
       useArabicIndicDigits = prefs['useArabicIndicDigits']! as bool;
+    }
+    if (prefs['cloudAnalysisConsent'] is bool) {
+      cloudAnalysisConsent = prefs['cloudAnalysisConsent']! as bool;
+    }
+    if (prefs['deepUrlInspectionConsent'] is bool) {
+      deepUrlInspectionConsent =
+          (prefs['deepUrlInspectionConsent']! as bool) && cloudAnalysisConsent;
+    } else {
+      deepUrlInspectionConsent = false;
     }
     await restorePersistedEnrollment();
   }
@@ -690,10 +730,13 @@ class AegisAppState {
   Future<void> completeOnboarding({
     required bool voiceConsent,
     required bool cloudConsent,
+    bool deepUrlConsent = false,
   }) async {
     voiceConsentGranted = voiceConsent;
     cloudAnalysisConsent = cloudConsent;
+    deepUrlInspectionConsent = cloudConsent && deepUrlConsent;
     onboardingCompleted = true;
+    await _persistPreferences();
     await refreshDiagnostics();
   }
 
@@ -1098,13 +1141,15 @@ class AegisAppState {
     UrlDetectionSource source = UrlDetectionSource.manualInput,
     bool checkRedirects = false,
     bool domainOnly = false,
-    bool allowOnlineDeepFetch = false,
-    Duration onlineTimeout = const Duration(seconds: 4),
+    bool? allowOnlineDeepFetch,
+    Duration? onlineTimeout,
     void Function(UrlInspectionReport preliminaryReport)? onPreliminaryReport,
   }) async {
+    final bool effectiveDeepFetch =
+        canRunDeepUrlInspection && (allowOnlineDeepFetch ?? deepUrlInspectionConsent);
     _log(
       'AEGIS_URL',
-      'inspectUrlLocally start source=${source.wireValue} domainOnly=$domainOnly cloudConsent=$cloudAnalysisConsent',
+      'inspectUrlLocally start source=${source.wireValue} domainOnly=$domainOnly cloudConsent=$cloudAnalysisConsent deepConsent=$deepUrlInspectionConsent deepFetch=$effectiveDeepFetch',
     );
     try {
       final DateTime nowUtc = clock.nowUtc();
@@ -1483,21 +1528,35 @@ class AegisAppState {
 
           UrlInspectionReport? cloudReport;
           bool onlineTimedOutOrFailed = false;
+          Object? onlineException;
+          final Duration inspectDeadline = BackendApiClient.clampTimeout(
+            onlineTimeout ??
+                (effectiveDeepFetch
+                    ? backendApiClient!.deepUrlInspectTimeout
+                    : backendApiClient!.urlInspectTimeout),
+          );
           try {
+            // Separate auth deadline (backendApiClient.authTimeout) from URL inspection budget.
             final String? token = await _ensureBackendToken();
             if (token != null) {
               cloudReport = await backendApiClient!
                   .inspectUrl(
                     bearerToken: token,
                     rawUrl: norm.redactedDisplayUrl,
-                    allowSandboxFetch: allowOnlineDeepFetch,
+                    allowSandboxFetch: effectiveDeepFetch,
                     correlationId: 'mobile-url-${nowUtc.millisecondsSinceEpoch}',
+                    localDecision: localEvidence.decision,
+                    localRiskScore: localEvidence.riskScore,
+                    localIndicators: localEvidence.indicators,
+                    timeout: inspectDeadline,
                   )
-                  .timeout(onlineTimeout, onTimeout: () => null);
+                  .then<UrlInspectionReport?>((UrlInspectionReport? r) => r)
+                  .timeout(inspectDeadline, onTimeout: () => null);
             } else {
               onlineTimedOutOrFailed = true;
             }
-          } catch (_) {
+          } catch (err) {
+            onlineException = err;
             onlineTimedOutOrFailed = true;
           }
 
@@ -1506,6 +1565,7 @@ class AegisAppState {
               'AEGIS_URL',
               'Cloud URL backend unavailable/timed out; preserving local decision=${localEvidence.decision.wireValue}.',
               isError: true,
+              error: onlineException,
             );
             const OnlineUrlEvidence unavailEv = OnlineUrlEvidence(
               status: OnlineInspectionStatus.unavailable,
@@ -1544,19 +1604,72 @@ class AegisAppState {
               isShortenedUrl: norm.isShortenedUrl,
             );
           } else {
+            final bool hasAllowlistIndicator = cloudReport.indicators.any(
+              (String i) =>
+                  i == 'THREAT_INTEL_ALLOWLIST' ||
+                  i.startsWith('THREAT_INTEL_ALLOWLIST:'),
+            );
+            final bool hasVerifiedCleanProvider =
+                cloudReport.providerStatuses.any((Map<String, Object?> p) {
+              final String s =
+                  (p['status'] ?? '').toString().trim().toLowerCase();
+              final String v =
+                  (p['verdict'] ?? '').toString().trim().toUpperCase();
+              return s == 'checked' && v == 'CLEAN';
+            });
+            final bool providerHasFailure =
+                cloudReport.providerStatuses.any((Map<String, Object?> p) {
+              final String s =
+                  (p['status'] ?? '').toString().trim().toLowerCase();
+              final String v =
+                  (p['verdict'] ?? '').toString().trim().toUpperCase();
+              return s == 'unavailable' || v == 'LOOKUP_FAILED';
+            });
+            final bool providerHasNonClean =
+                cloudReport.providerStatuses.any((Map<String, Object?> p) {
+              final String s =
+                  (p['status'] ?? '').toString().trim().toLowerCase();
+              final String v =
+                  (p['verdict'] ?? '').toString().trim().toUpperCase();
+              return s == 'inconclusive' ||
+                  v == 'UNKNOWN' ||
+                  v == 'MALICIOUS' ||
+                  v == 'SUSPICIOUS';
+            });
+            final bool hasOnlyCleanIndicators = cloudReport.indicators.every(
+              (String i) =>
+                  i == 'THREAT_INTEL_ALLOWLIST' ||
+                  i.startsWith('THREAT_INTEL_ALLOWLIST:'),
+            );
+            // Positive SAFE verification requires explicit allowlist/CLEAN provenance;
+            // empty indicators never promote UNKNOWN -> SAFE.
             final bool onlineAllowlistClean =
                 cloudReport.decision == UrlDecisionState.safe &&
+                    cloudReport.status == EventStatus.benign &&
                     cloudReport.onlineStatus == OnlineInspectionStatus.checked &&
-                    cloudReport.indicators
-                        .where(
-                          (String i) =>
-                              i != 'THREAT_INTEL_ALLOWLIST' &&
-                              !i.startsWith('THREAT_INTEL_ALLOWLIST:'),
-                        )
-                        .isEmpty;
+                    (hasVerifiedCleanProvider || hasAllowlistIndicator) &&
+                    hasOnlyCleanIndicators &&
+                    !providerHasFailure &&
+                    !providerHasNonClean &&
+                    cloudReport.reasonParams['redirectLoop'] != true;
+
+            final OnlineInspectionStatus effOnlineStatus =
+                (cloudReport.decision == UrlDecisionState.safe &&
+                        cloudReport.onlineStatus ==
+                            OnlineInspectionStatus.checked &&
+                        !onlineAllowlistClean)
+                    ? OnlineInspectionStatus.inconclusive
+                    : cloudReport.onlineStatus;
+            final UrlDecisionState? effOnlineDecision =
+                (cloudReport.decision == UrlDecisionState.safe &&
+                        (!onlineAllowlistClean ||
+                            effOnlineStatus != OnlineInspectionStatus.checked))
+                    ? UrlDecisionState.unknown
+                    : cloudReport.decision;
+
             final OnlineUrlEvidence onlineEv = OnlineUrlEvidence(
-              status: cloudReport.onlineStatus,
-              decision: cloudReport.decision,
+              status: effOnlineStatus,
+              decision: effOnlineDecision,
               riskScore: cloudReport.riskScore,
               confidence: cloudReport.confidence ??
                   (cloudReport.riskScore != null
@@ -1581,15 +1694,21 @@ class AegisAppState {
                   cloudReport.indicators.contains('EXECUTABLE_MIME_PAYLOAD'),
               sandboxCredentialForm:
                   cloudReport.indicators.contains('SANDBOX_CREDENTIAL_FORM_DETECTED'),
+              sandboxExecutableArtifact: cloudReport.indicators
+                  .contains('SANDBOX_EXECUTABLE_ARTIFACT_DETECTED'),
+              sandboxFailed:
+                  cloudReport.indicators.contains('SANDBOX_FETCH_FAILED'),
               threatIntelClean: onlineAllowlistClean,
               threatIntelMalicious:
-                  cloudReport.decision == UrlDecisionState.malicious ||
+                  effOnlineDecision == UrlDecisionState.malicious ||
                       cloudReport.indicators
                           .any((String i) => i.startsWith('THREAT_INTEL_MALICIOUS:')),
               threatIntelSuspicious:
-                  cloudReport.decision == UrlDecisionState.suspicious ||
+                  effOnlineDecision == UrlDecisionState.suspicious ||
                       cloudReport.indicators
                           .any((String i) => i.startsWith('THREAT_INTEL_SUSPICIOUS:')),
+              threatIntelHasFailure: providerHasFailure ||
+                  cloudReport.indicators.contains('ONLINE_INSPECTION_UNAVAILABLE'),
               providerStatuses: cloudReport.providerStatuses,
               reasonCode: cloudReport.reasonCode,
               explanation: cloudReport.explanation,

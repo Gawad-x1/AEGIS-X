@@ -52,33 +52,36 @@ class _OnboardingConsentScreenState extends State<OnboardingConsentScreen> {
     final AegisStrings s = widget.state.strings;
     return Scaffold(
       appBar: AppBar(title: Text(s.onboardingTitle)),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          Text(s.onboardingBody, style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: 16),
-          SwitchListTile(
-            title: Text(s.consentMicrophoneLabel),
-            value: _voiceConsent,
-            onChanged: (bool v) => setState(() => _voiceConsent = v),
-          ),
-          SwitchListTile(
-            title: Text(s.consentCloudLabel),
-            value: _cloudConsent,
-            onChanged: (bool v) => setState(() => _cloudConsent = v),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () async {
-              await widget.state.completeOnboarding(
-                voiceConsent: _voiceConsent,
-                cloudConsent: _cloudConsent,
-              );
-              widget.onComplete();
-            },
-            child: Text(s.continueAction),
-          ),
-        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(s.onboardingBody, style: Theme.of(context).textTheme.bodyLarge),
+            const SizedBox(height: 16),
+            SwitchListTile(
+              title: Text(s.consentMicrophoneLabel),
+              value: _voiceConsent,
+              onChanged: (bool v) => setState(() => _voiceConsent = v),
+            ),
+            SwitchListTile(
+              title: Text(s.consentCloudLabel),
+              value: _cloudConsent,
+              onChanged: (bool v) => setState(() => _cloudConsent = v),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () async {
+                await widget.state.completeOnboarding(
+                  voiceConsent: _voiceConsent,
+                  cloudConsent: _cloudConsent,
+                );
+                widget.onComplete();
+              },
+              child: Text(s.continueAction),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -882,25 +885,59 @@ class _UrlHybridSummaryBanner extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool isIncomplete = !report.redirectAnalysisComplete ||
         report.onlineStatus == OnlineInspectionStatus.unavailable ||
-        report.onlineStatus == OnlineInspectionStatus.inconclusive;
+        report.onlineStatus == OnlineInspectionStatus.inconclusive ||
+        (report.onlineStatus == OnlineInspectionStatus.notChecked &&
+            report.decision == UrlDecisionState.unknown);
+    final bool verifiedSafeDisplay =
+        report.decision == UrlDecisionState.safe &&
+            !report.isOnlineInspectionInProgress &&
+            report.onlineStatus != OnlineInspectionStatus.unavailable &&
+            report.onlineStatus != OnlineInspectionStatus.inconclusive;
 
-    // Never display a green SAFE indicator or styling when decision is UNKNOWN.
+    // Never display green SAFE styling or "SAFE" when decision is UNKNOWN or online check is pending/unavailable/inconclusive.
     final Color bgColor;
     final IconData iconData;
-    switch (report.decision) {
-      case UrlDecisionState.safe:
-        bgColor = Colors.teal.withValues(alpha: 0.14);
-        iconData = Icons.verified_user_outlined;
-      case UrlDecisionState.suspicious:
-        bgColor = scheme.secondaryContainer;
-        iconData = Icons.warning_amber_rounded;
-      case UrlDecisionState.malicious:
-        bgColor = scheme.errorContainer;
-        iconData = Icons.gpp_bad_outlined;
-      case UrlDecisionState.unknown:
-        bgColor = scheme.surfaceContainerHighest;
-        iconData = Icons.help_outline;
+    final String finalDecisionText;
+    if (report.isOnlineInspectionInProgress &&
+        report.decision == UrlDecisionState.safe) {
+      bgColor = scheme.surfaceContainerHighest;
+      iconData = Icons.help_outline;
+      finalDecisionText =
+          '${strings.finalDecisionLabel}: ${strings.onlineInProgressNotice}';
+    } else {
+      switch (report.decision) {
+        case UrlDecisionState.safe:
+          bgColor = verifiedSafeDisplay
+              ? Colors.teal.withValues(alpha: 0.14)
+              : scheme.surfaceContainerHighest;
+          iconData = verifiedSafeDisplay
+              ? Icons.verified_user_outlined
+              : Icons.help_outline;
+          finalDecisionText = verifiedSafeDisplay
+              ? '${strings.finalDecisionLabel}: ${strings.urlDecisionLabel(report.decision)}'
+              : '${strings.finalDecisionLabel}: ${strings.urlDecisionLabel(UrlDecisionState.unknown)}';
+        case UrlDecisionState.suspicious:
+          bgColor = scheme.secondaryContainer;
+          iconData = Icons.warning_amber_rounded;
+          finalDecisionText =
+              '${strings.finalDecisionLabel}: ${strings.urlDecisionLabel(report.decision)}';
+        case UrlDecisionState.malicious:
+          bgColor = scheme.errorContainer;
+          iconData = Icons.gpp_bad_outlined;
+          finalDecisionText =
+              '${strings.finalDecisionLabel}: ${strings.urlDecisionLabel(report.decision)}';
+        case UrlDecisionState.unknown:
+          bgColor = scheme.surfaceContainerHighest;
+          iconData = Icons.help_outline;
+          finalDecisionText =
+              '${strings.finalDecisionLabel}: ${strings.urlDecisionLabel(report.decision)}';
+      }
     }
+
+    final String onlineDecisionSuffix =
+        (!report.isOnlineInspectionInProgress && report.onlineDecision != null)
+            ? ' (${strings.urlDecisionLabel(report.onlineDecision!)})'
+            : '';
 
     return Container(
       width: double.infinity,
@@ -918,7 +955,7 @@ class _UrlHybridSummaryBanner extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${strings.finalDecisionLabel}: ${strings.urlDecisionLabel(report.decision)}',
+                  finalDecisionText,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -931,7 +968,7 @@ class _UrlHybridSummaryBanner extends StatelessWidget {
               '• ${strings.localInspectionDoneLabel} (${strings.urlDecisionLabel(report.localDecision)})',
             ),
           Text(
-            '• ${strings.onlineInspectionLabel}: ${strings.onlineStatusLabel(report)}',
+            '• ${strings.onlineInspectionLabel}: ${strings.onlineStatusLabel(report)}$onlineDecisionSuffix',
           ),
           if (isIncomplete && !report.isOnlineInspectionInProgress)
             Text(
@@ -1237,22 +1274,29 @@ class ThreatTimelineScreen extends StatelessWidget {
 }
 
 /// 10. Privacy, Permissions, OS Capability Matrix & Settings Screen (AX-711 / AX-807).
-class PrivacySettingsScreen extends StatelessWidget {
+class PrivacySettingsScreen extends StatefulWidget {
   const PrivacySettingsScreen({
     super.key,
     required this.state,
     required this.onLocaleToggled,
     this.onArabicIndicToggled,
+    this.onConsentChanged,
   });
 
   final AegisAppState state;
   final VoidCallback onLocaleToggled;
   final ValueChanged<bool>? onArabicIndicToggled;
+  final VoidCallback? onConsentChanged;
 
   @override
+  State<PrivacySettingsScreen> createState() => _PrivacySettingsScreenState();
+}
+
+class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
+  @override
   Widget build(BuildContext context) {
-    final AegisStrings s = state.strings;
-    final PlatformCapabilityMatrix? caps = state.platformCapabilities;
+    final AegisStrings s = widget.state.strings;
+    final PlatformCapabilityMatrix? caps = widget.state.platformCapabilities;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: <Widget>[
@@ -1264,11 +1308,11 @@ class PrivacySettingsScreen extends StatelessWidget {
         Text(s.platformLimitationsNote),
         const SizedBox(height: 12),
         ListTile(
-          title: Text('${s.languageLabel}: ${state.locale.displayName}'),
+          title: Text('${s.languageLabel}: ${widget.state.locale.displayName}'),
           trailing: OutlinedButton(
-            onPressed: onLocaleToggled,
+            onPressed: widget.onLocaleToggled,
             child: Text(
-              state.locale == AegisLocale.en
+              widget.state.locale == AegisLocale.en
                   ? 'العربية (RTL)'
                   : 'English (LTR)',
             ),
@@ -1276,8 +1320,31 @@ class PrivacySettingsScreen extends StatelessWidget {
         ),
         SwitchListTile(
           title: Text(s.arabicIndicDigitsLabel),
-          value: state.useArabicIndicDigits,
-          onChanged: onArabicIndicToggled,
+          value: widget.state.useArabicIndicDigits,
+          onChanged: widget.onArabicIndicToggled,
+        ),
+        const Divider(),
+        SwitchListTile(
+          title: Text(s.cloudUrlConsentTitle),
+          subtitle: Text(s.cloudUrlConsentSubtitle),
+          value: widget.state.cloudAnalysisConsent,
+          onChanged: (bool enabled) async {
+            await widget.state.setCloudAnalysisConsent(enabled);
+            if (mounted) setState(() {});
+            widget.onConsentChanged?.call();
+          },
+        ),
+        SwitchListTile(
+          title: Text(s.deepUrlConsentTitle),
+          subtitle: Text(s.deepUrlConsentSubtitle),
+          value: widget.state.canRunDeepUrlInspection,
+          onChanged: widget.state.cloudAnalysisConsent
+              ? (bool enabled) async {
+                  await widget.state.setDeepUrlInspectionConsent(enabled);
+                  if (mounted) setState(() {});
+                  widget.onConsentChanged?.call();
+                }
+              : null,
         ),
         if (caps != null) ...<Widget>[
           const Divider(),
@@ -1303,7 +1370,7 @@ class PrivacySettingsScreen extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         FilledButton.tonal(
-          onPressed: () async => state.deleteAllLocalData(),
+          onPressed: () async => widget.state.deleteAllLocalData(),
           child: Text(s.deleteProfileAction),
         ),
       ],

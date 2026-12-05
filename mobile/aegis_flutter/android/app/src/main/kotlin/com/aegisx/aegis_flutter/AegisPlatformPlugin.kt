@@ -327,10 +327,22 @@ class AegisPlatformPlugin :
                 val localeCode = call.argument<String>("localeCode") ?: "en"
                 val useArabicDigits = call.argument<Boolean>("useArabicIndicDigits") ?: false
                 val ctx = activity ?: activityBinding?.activity
-                ctx?.getSharedPreferences(uiPrefsName, Activity.MODE_PRIVATE)?.edit()
+                val editor = ctx?.getSharedPreferences(uiPrefsName, Activity.MODE_PRIVATE)?.edit()
                     ?.putString("localeCode", localeCode)
                     ?.putBoolean("useArabicIndicDigits", useArabicDigits)
-                    ?.apply()
+                if (call.hasArgument("cloudAnalysisConsent")) {
+                    val cloudConsent = call.argument<Boolean>("cloudAnalysisConsent")
+                    if (cloudConsent != null) {
+                        editor?.putBoolean("cloudAnalysisConsent", cloudConsent)
+                    }
+                }
+                if (call.hasArgument("deepUrlInspectionConsent")) {
+                    val deepConsent = call.argument<Boolean>("deepUrlInspectionConsent")
+                    if (deepConsent != null) {
+                        editor?.putBoolean("deepUrlInspectionConsent", deepConsent)
+                    }
+                }
+                editor?.apply()
                 result.success(null)
             }
             "loadPreferences" -> {
@@ -339,7 +351,9 @@ class AegisPlatformPlugin :
                 result.success(
                     mapOf(
                         "localeCode" to (prefs?.getString("localeCode", "en") ?: "en"),
-                        "useArabicIndicDigits" to (prefs?.getBoolean("useArabicIndicDigits", false) ?: false)
+                        "useArabicIndicDigits" to (prefs?.getBoolean("useArabicIndicDigits", false) ?: false),
+                        "cloudAnalysisConsent" to (prefs?.getBoolean("cloudAnalysisConsent", false) ?: false),
+                        "deepUrlInspectionConsent" to (prefs?.getBoolean("deepUrlInspectionConsent", false) ?: false)
                     )
                 )
             }

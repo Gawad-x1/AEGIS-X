@@ -286,6 +286,58 @@
       },
       "expected_decision": "MALICIOUS",
       "expected_online_status": "not_checked"
+    },
+    {
+      "id": "local_safe_does_not_overwrite_online_inconclusive",
+      "scenario": "Local allowlist SAFE does not silently overwrite an inconclusive online check",
+      "local": {
+        "decision": "SAFE",
+        "risk_score": 0.05,
+        "confidence": 0.90,
+        "indicators": ["THREAT_INTEL_ALLOWLIST:local"],
+        "allowlist_verified": true,
+        "reason_code": "URL_ALLOWLIST_VERIFIED"
+      },
+      "online": {
+        "status": "inconclusive",
+        "decision": "UNKNOWN"
+      },
+      "expected_decision": "UNKNOWN",
+      "expected_online_status": "inconclusive"
+    },
+    {
+      "id": "local_safe_does_not_overwrite_online_unavailable",
+      "scenario": "Local allowlist SAFE preserves local verdict separately while online timeout yields UNKNOWN",
+      "local": {
+        "decision": "SAFE",
+        "risk_score": 0.05,
+        "confidence": 0.90,
+        "indicators": ["THREAT_INTEL_ALLOWLIST:local"],
+        "allowlist_verified": true,
+        "reason_code": "URL_ALLOWLIST_VERIFIED"
+      },
+      "online": {
+        "status": "unavailable"
+      },
+      "expected_decision": "UNKNOWN",
+      "expected_online_status": "unavailable"
+    },
+    {
+      "id": "contradictory_online_safe_without_clean_evidence_stays_unknown",
+      "scenario": "Online SAFE without positive threat_intel_clean stays UNKNOWN",
+      "local": {
+        "decision": "UNKNOWN",
+        "risk_score": 0.10,
+        "confidence": null,
+        "indicators": []
+      },
+      "online": {
+        "status": "checked",
+        "decision": "SAFE",
+        "threat_intel_clean": false
+      },
+      "expected_decision": "UNKNOWN",
+      "expected_online_status": "checked"
     }
   ]
 }
